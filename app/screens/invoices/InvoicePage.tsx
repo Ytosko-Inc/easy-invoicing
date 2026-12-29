@@ -29,7 +29,7 @@ function Sheet({ v, s }: { v: Invoice; s: Settings }) {
     <div className="ivs">
       <div className={`sum ${m(v.total).length > 14 ? 'long' : ''}`}>{m(v.total)}</div>
       <StatusLine v={v} today={s.today} next={v.nextAt && dayOf(v.nextAt, s.sending.zone)} />
-      {v.bounced && <div className="need"><b>The email did not arrive.</b><br />{v.bounced} did not accept it. Correct the address and send it again.<br />{list.some(([a]) => a === 'again') && <button type="button" className="btn" onClick={() => does.start('again', [v])}>Correct the address</button>}</div>}
+      {v.bounced && <div className="need"><b>The email did not arrive.</b><br />{v.bounced} did not accept it.{list.some(([a]) => a === 'again') && <> Correct the address and send it again.<br /><button type="button" className="btn" onClick={() => does.start('again', [v])}>Correct the address</button></>}</div>}
       <Alerts invoice={v} />
       {v.left > 0 && v.received > 0 && <div className="got"><div className="half"><i style={{ width: `${(v.received / v.total) * 100}%` }} /></div><p className="mut">{m(v.received)} received, {m(v.left)} left</p></div>}
       {main && <button type="button" className="btn p w" onClick={() => does.start('paid', [v])}>{ic.check}Mark as paid</button>}

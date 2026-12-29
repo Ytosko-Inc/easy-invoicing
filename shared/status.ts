@@ -22,14 +22,14 @@ export function statusNote(v: Pick<InvoiceRow, 'status' | 'bounced' | 'paused' |
 }
 /** What can be done with an invoice. The API checks the same rules. */
 export type Action = 'edit' | 'paid' | 'now' | 'pause' | 'skip' | 'remind' | 'overdue' | 'fix' | 'again' | 'pdf' | 'client' | 'duplicate' | 'undo' | 'refund' | 'cancel' | 'stop' | 'delete';
-export function can(v: Pick<InvoiceRow, 'status' | 'received' | 'noEmail' | 'number' | 'paused'>, a: Action): boolean {
+export function can(v: Pick<InvoiceRow, 'status' | 'received' | 'noEmail' | 'number' | 'paused'> & { bounced?: string | null }, a: Action): boolean {
   const open = v.status === 'unpaid' || v.status === 'part' || v.status === 'overdue', money = v.received > 0, waiting = v.status === 'scheduled' || v.status === 'recurring';
   switch (a) {
     case 'edit': return v.status === 'draft' || waiting;
     case 'paid': case 'overdue': return open;
     case 'remind': return open && !v.noEmail;
     case 'fix': case 'cancel': return open && !money;
-    case 'again': return open || (v.noEmail && v.status === 'paid');
+    case 'again': return open || (v.status === 'paid' && (v.noEmail || !!v.bounced));
     case 'pdf': case 'client': return !!v.number;
     case 'duplicate': return true;
     case 'undo': return money || v.status === 'refunded';

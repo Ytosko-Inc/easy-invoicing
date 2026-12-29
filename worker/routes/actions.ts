@@ -11,6 +11,7 @@ import type { Env } from '../env';
 import { Oops, body, isEmail, isId, need, routes, str } from '../http';
 import { loadInvoice, loadMethod, loadSettings, peopleByIds, shownStatus, type InvoiceDb } from '../load';
 import { addEvent, queueMail } from '../queue';
+import { ratesOn } from '../rates';
 import { kick, sendInvoice } from '../send';
 
 const r = routes();
@@ -43,7 +44,7 @@ async function settle(t: Db, v: InvoiceDb) {
   await set(t, v.id, { status: now.status, received: now.received, paid_on: now.paidOn, refunded_on: now.refundedOn, ...open });
 }
 const pay = (t: Db, v: InvoiceDb, x: Ask, amount: number, fee = 0) => one<{ id: string }>(t, `insert into invoice.payments (invoice_id, on_date, amount, fee, method_id, rates, created_at)
-  values ($1,$2,$3,$4,$5,(select usd from invoice.rates order by day desc limit 1), clock_timestamp()) returning id`, [v.id, x.date, amount, fee, x.methodId ?? v.content.methodId]);
+  values ($1,$2,$3,$4,$5,${ratesOn('$2')}, clock_timestamp()) returning id`, [v.id, x.date, amount, fee, x.methodId ?? v.content.methodId]);
 const onDay = (x: Ask, s: Settings) => (x.date === s.today ? '' : ` on ${nice(x.date)}`);
 const mailed = (x: Ask, v: InvoiceDb) => x.mail !== null && !(x.mail === 'own' && (v.no_email || v.bounced));
 
@@ -106,7 +107,7 @@ const actions: Record<'paid' | 'undo' | 'refund' | 'remind' | 'again' | 'overdue
     if (v.bounced && x.email) await correct(t, v, x.email);
     await set(t, v.id, { bounced: null, no_email: false }, false);
     const kind = v.paid_first ? 'pre' : v.status === 'paid' ? 'paid' : 'sent';
-    return { text: v.no_email ? 'Sent by email' : 'Sent again', mail: { kind, key: `again:${v.id}:${minute()}` } };
+    return { text: v.no_email ? 'Sent by email' : 'Sent again', mail: { kind, key: `again:${v.id}:${minute()}${x.email && `:${x.email.toLowerCase()}`}` } };
   },
   async overdue(t, v, x) {
     const on = x.on ?? !v.overdue_shown; await set(t, v.id, { overdue_shown: on }, on !== v.overdue_shown);
@@ -137,7 +138,7 @@ const act = (db: Db, env: Env, id: string, action: keyof typeof actions, x: Ask,
   if (click && (await one(t, 'select 1 from invoice.events where key = $1', [click]))) return false;
   const status = shownStatus(v, s.today);
   if (action === 'cancel' && v.received > 0 && v.status === 'part') throw new Oops(`${v.number} has a payment on it. Undo it or record a refund first.`);
-  if (!can({ status, received: v.received, noEmail: v.no_email, number: v.number, paused: v.paused }, action)) throw new Oops(`${v.number ?? 'This invoice'} is ${statusName[status].toLowerCase()}${v.paused ? ' and paused' : ''}, so this can't be done`);
+  if (!can({ status, received: v.received, noEmail: v.no_email, number: v.number, paused: v.paused, bounced: v.bounced }, action)) throw new Oops(`${v.number ?? 'This invoice'} is ${statusName[status].toLowerCase()}${v.paused ? ' and paused' : ''}, so this can't be done`);
   if (x.received !== undefined && x.received !== v.received) throw new Oops('This invoice was changed in another tab. Look at it again, then try once more.');
   const { text, mail } = await actions[action](t, v, x, s);
   if (mail) {
