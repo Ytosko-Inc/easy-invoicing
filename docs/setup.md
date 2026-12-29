@@ -146,6 +146,7 @@ The PDFs can be made again from the database. Uploaded logos are only in R2.
 | "permission denied for schema invoice" in the logs | Run the `grant` lines of step 2 again. |
 | Changes show up a minute later | The Hyperdrive cache is on. See step 3. |
 | No email arrives | Is the domain verified, and is your Postmark account approved? The invoice's history shows the reason. |
+| The PDF can not be made, and emails wait | Does **Security > Bots** in Cloudflare block bots on your domain? The PDF is made by Cloudflare's own browser, which opens `/print/...` on your address and counts as a bot. Turn Bot Fight Mode off for this domain. |
 | Sending waits until tomorrow | The 10 free browser minutes of the day are used up. |
 | Supabase says the project is paused | Open it in the Supabase dashboard and press **Restore**. |
 
