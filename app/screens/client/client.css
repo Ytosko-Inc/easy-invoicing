@@ -1,0 +1,14 @@
+.cp{all:unset;box-sizing:border-box;display:block;max-width:858px;margin:0 auto;padding:28px 32px 56px}.cp-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.cp-top h1{font-size:20px;overflow-wrap:anywhere;min-width:0}.cp-top .btn{flex:none}
+.cp-facts,.cp-big{display:none}
+.cp-none{all:unset;box-sizing:border-box;display:block;max-width:460px;margin:0 auto;padding:14vh 24px 40px;text-align:center}.cp-none img{height:38px;max-width:240px;margin-bottom:40px}.cp-none h1{font-size:24px;margin-bottom:10px}.cp-none p{color:var(--ink2)}.cp-none .btn{margin-top:14px}
+.cp-large{overflow:auto;margin:-24px -26px;padding:16px;background:var(--desk);max-height:calc(92dvh - 100px)}.cp-large>div{width:794px;margin:auto}
+/* phones: the facts in normal text, then the invoice */
+@media(max-width:760px){
+  .cp{padding:20px 16px 40px}.cp-top{display:block}.cp-top h1{font-size:22px;margin-bottom:14px}.cp-top .btn{width:100%}
+  .cp-facts{display:block;background:#fff;border-radius:16px;padding:18px 18px 10px;margin-bottom:18px}.cp-st{display:inline-block;color:#fff;font-weight:600;font-size:14px;border-radius:99px;padding:3px 13px}
+  .cp-sum{margin:12px 0 14px;color:var(--ink2)}.cp-sum b{display:block;font:600 32px/1.15 SG,Bangla,sans-serif;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+  .cp-facts h2{margin:20px 0 6px}.cp-facts dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0;font-size:15px}.cp-facts dt{padding-right:12px}.cp-facts dd{font-family:Inter,Bangla,system-ui,sans-serif}.cp-facts dt,.cp-facts dd{min-height:44px;display:flex;align-items:center;margin:0;border-top:1px solid var(--line)}.cp-facts dt{color:var(--ink2)}.cp-facts dd{justify-content:flex-end;text-align:right;font-weight:600;overflow-wrap:anywhere}.cp-facts .ic{margin:0 -13px 0 -5px;flex:none}.cp-sum b.long{font-size:23px}
+  .cp-big{display:flex;width:100%;margin-top:14px}.cp-large{margin:-24px -26px}
+}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}.cp{padding:0;max-width:none}.cp-top,.cp-facts,.cp-big,#toast{display:none!important}}
