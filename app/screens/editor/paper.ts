@@ -17,16 +17,17 @@ export const currencyOf = (d: Draft, s: State): Currency => (d.kind === 'fix' ? 
 export const totalOf = (s: State) => totals(written(s.edit.content.lines), s.edit.content.discount, s.edit.content.tax).total;
 /** The invoice as the client will get it, for the preview and the emails. */
 export function paperOf(d: Draft, s: State, settings: Settings, methods: Method[] | undefined): PaperData {
-  const { v } = d, { edit } = s, content = { ...edit.content, lines: written(edit.content.lines) }, first: Person | undefined = s.known[edit.people.to[0] ?? ''];
+  const { v } = d, { edit } = s, o = s.org, content = { ...edit.content, lines: written(edit.content.lines) }, first: Person | undefined = s.known[edit.people.to[0] ?? ''];
   const method = methods?.find((m) => m.id === content.methodId) ?? (v.paper.method?.id === content.methodId ? v.paper.method : null);
   if (d.kind === 'fix') {
     const p = v.paper, issued = content.issueDate ?? v.issued ?? p.issued, due = v.due && issued === p.issued && content.terms === v.content.terms ? v.due : addDays(issued, content.terms);
-    return { ...p, lines: content.lines, discount: content.discount, tax: content.tax, po: content.po, note: content.note, style: content.style, terms: content.terms, issued, due, method, to: { ...p.to, person: first?.name ?? p.to.person } };
+    // Correcting takes the details of today, so the preview shows them too.
+    return { ...p, from: settings.business, lines: content.lines, discount: content.discount, tax: content.tax, po: content.po, note: content.note, style: content.style, terms: content.terms, issued, due, method, to: { ...(o ? { name: o.name, companyNo: o.companyNo, address: o.address, logo: o.logo } : p.to), person: first?.name ?? p.to.person, email: first?.email ?? p.to.email, phone: first?.phone ?? p.to.phone } };
   }
-  const day = edit.schedule && (edit.mode === 'later' ? edit.schedule.date : edit.mode === 'rec' ? nextDays(d, edit.schedule, 1)[0] : null), issued = content.issueDate ?? day ?? settings.today, o = s.org;
+  const day = edit.schedule && (edit.mode === 'later' ? edit.schedule.date : edit.mode === 'rec' ? nextDays(d, edit.schedule, 1)[0] : null), issued = content.issueDate ?? day ?? settings.today;
   // The count starts again every year, so an invoice that goes out next year shows that year's first number.
   const number = !o ? '' : issued.slice(0, 4) > settings.today.slice(0, 4) ? `${brand.numberPrefix}${o.unit}${issued.slice(0, 4)}001` : o.nextNumber;
-  return buildPaper({ number, status: 'draft', content, org: o ?? { name: '', address: v.paper.to.address, logo: null, currency: v.currency }, person: first ?? null, business: settings.business, method, issued, paidFirst: edit.paidOn, link: v.paper.link });
+  return buildPaper({ number, status: 'draft', content, org: o ?? { name: '', companyNo: '', address: v.paper.to.address, logo: null, currency: v.currency }, person: first ?? null, business: settings.business, method, issued, paidFirst: edit.paidOn, link: v.paper.link });
 }
 /** The invoice as it is when this email goes out. A part payment shows half of the total as an example. */
 export function paperFor(kind: MailKind, p: PaperData, today: Day): PaperData {

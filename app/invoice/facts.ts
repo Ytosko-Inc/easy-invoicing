@@ -5,6 +5,9 @@ import type { Address, PaperData } from '../../shared/types';
 
 export const statusColor: Record<PaperData['status'], string> = { unpaid: '#E00000', part: '#B45309', overdue: '#8B0000', paid: '#047857', cancelled: '#660000', refunded: '#5B21B6' };
 
+/** Who it is from and who gets it, line by line: the person, the organization, the address, then how to reach them. */
+export const fromLines = ({ from: b }: PaperData) => [b.name, b.business, ...addressLines(b), b.reply, b.phone, b.tax && `Tax no. ${b.tax}`].filter(Boolean);
+export const toLines = ({ to: x }: PaperData) => [x.person, x.name, x.companyNo && `Company no. ${x.companyNo}`, ...addressLines(x.address), x.email, x.phone].filter(Boolean);
 export const addressLines = (a: Address) => [[a.street, a.street2].filter(Boolean).join(', '), [a.city, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), a.country].filter(Boolean);
 
 /** The words and numbers an invoice shows for its status. The paper and the client's page both use this. */

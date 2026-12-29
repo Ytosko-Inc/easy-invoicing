@@ -1,10 +1,11 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
-import { emptyContent } from '../../shared/defaults';
+import { queries } from '../../app/api';
+import { defaultBusiness, emptyContent } from '../../shared/defaults';
 import { defaultTexts } from '../../shared/mail/texts';
 import type { Line } from '../../shared/types';
-import { at, base, it, line, main, no, price, show } from './editor';
+import { at, base, it, line, main, no, org, price, show } from './editor';
 
 vi.mock('../../app/session', () => ({ token: async () => 't', sessionEnded: () => {}, config: {} }));
 
@@ -47,6 +48,11 @@ test('a correction never saves by itself and goes out with everything', async ()
   it.v = base({ status: 'unpaid', number: 'INVACM2026002', issued: '2026-12-20', due: '2027-01-03', left: 10_000 }); show('/invoices/INVACM2026002/edit/items'); const p = await price(); expect(screen.queryByRole('button', { name: 'More ways to send' })).toBeNull();
   await userEvent.clear(p); await userEvent.type(p, '60'); await new Promise((r) => setTimeout(r, 1200)); expect(it.puts).toHaveLength(0); expect(sessionStorage.getItem(`invoice:${it.v.id}`)).toContain('6000');
   await userEvent.click(main('Send corrected invoice')); await userEvent.click(screen.getByRole('dialog').querySelector<HTMLButtonElement>('.btn.w')!); await waitFor(() => expect(it.sends).toHaveLength(1)); expect(it.sends[0]).toMatchObject({ correction: { people: { to: ['p1'] }, content: { lines: [{ price: 6_000 }] } } }); expect(sessionStorage.length).toBe(0);
+});
+test('new details of the client are enough to correct an invoice', async () => {
+  const sent = (o: object) => { const v = base({ status: 'unpaid', number: 'INVACM2026002', issued: '2026-12-20', due: '2027-01-03', left: 10_000 }), business = { ...defaultBusiness, reply: 'r@example.com' }; return { ...v, org: { ...org, ...o }, paper: { ...v.paper, from: business, to: { name: 'Acme', companyNo: '', person: 'Mina', email: 'mina@example.com', phone: '', address: org.address, logo: null } } }; };
+  it.v = sent({}); show('/invoices/INVACM2026002/edit/items'); await price(); expect(main('Send corrected invoice').title).toBe('Nothing changed yet'); cleanup();
+  it.v = sent({ companyNo: '01234567' }); queries.clear(); show('/invoices/INVACM2026002/edit/items'); await price(); expect(main('Send corrected invoice').disabled).toBe(false);
 });
 test('a paid invoice can not be corrected here', async () => { it.v = base({ status: 'paid', number: 'INVACM2026002', received: 10_000 }); show('/invoices/INVACM2026002/edit/items'); expect(await screen.findByText("INVACM2026002 can't be changed")).toBeTruthy(); });
 test('a correction that is refused, because another tab changed the invoice, is never called sent', async () => {

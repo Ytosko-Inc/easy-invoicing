@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { statusName, type Action } from '../../../shared/status';
-import type { Method, Settings } from '../../../shared/types';
+import type { Method, PaperData, Settings } from '../../../shared/types';
 import { useGet } from '../../api';
 import { InvoiceView } from '../../invoice/InvoiceView';
+import { fromLines, toLines } from '../../invoice/facts';
 import { useTitle } from '../../title';
 import { ic } from '../../ui/icons';
 import { Dialog, Menu, Wait, oops, toast, useAddress, useBusy } from '../../ui/ui';
@@ -42,7 +43,9 @@ function Page({ draft, settings, methods }: { draft: Draft; settings: Settings; 
   if (!at) return <Navigate to={`/invoices/${id}/edit/${steps.find(([k]) => !done[k])?.[0] ?? 'mail'}`} replace state={state} />;
 
   const plan = (open: boolean) => a.set({ settings: open ? 'open' : '' }, open), save = labelOf(draft, s) === 'Save changes';
-  const why = s.sign === 'clash' ? 'Choose which one to keep' : gap?.text ?? ((save || way === 'fix') && !changed ? 'Nothing changed yet' : '');
+  // New details of the client or of the owner's business are a reason to correct an invoice too.
+  const shows = (p: PaperData) => [...fromLines(p), '', ...toLines(p), p.to.logo].join('\n'), news = way === 'fix' && shows(paper) !== shows(v.paper);
+  const why = s.sign === 'clash' ? 'Choose which one to keep' : gap?.text ?? ((save || way === 'fix') && !changed && !news ? 'Nothing changed yet' : '');
   const press = () => { if (!save) return setAsking(true); void act(async () => { draft.tidy(); await draft.save(); toast('Changes saved'); }); };
   const start = (action: Action) => (changed ? toast('Save your changes first, then do this.') : does.start(action, [v])), mine = acts(v).filter(([k]) => k === 'early' || k === 'stop');
   const repeats = v.status === 'recurring' ? <Menu className="btn p" label="More for this recurring invoice" width={250} disabled={busy} button={ic.chev}>{(close) => mine.map(([k, icon, text]) => <button type="button" key={k} className={isRed(k) ? 'd' : ''} onClick={() => { close(); start(k); }}>{ic[icon]}{text}</button>)}</Menu> : undefined;

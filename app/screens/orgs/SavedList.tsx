@@ -33,8 +33,8 @@ function SavedList<T extends { id: string; name: string }>({ org, tabs, kind, on
 
 type Tab = { org: Org; tabs: ReactNode };
 export const People = (p: Tab) => <SavedList<Person> {...p} kind="people" one="person" many="people" search="Search people" columns={2} gone="Old invoices keep this person."
-  none={['No people yet', 'Add the people you send invoices to. You choose To, Cc or Bcc on each invoice.']} head={<><th>Name</th><th>Email</th></>}
-  cells={(x, q) => <><td><div className="who"><Avatar name={x.name} /><span><Hit text={x.name} q={q} /></span></div></td><td className="wide"><Hit text={x.email} q={q} /></td></>}
+  none={['No people yet', 'Add the people you send invoices to. You choose To, Cc or Bcc on each invoice.']} head={<><th>Name</th><th>Email and phone</th></>}
+  cells={(x, q) => <><td><div className="who"><Avatar name={x.name} /><span><Hit text={x.name} q={q} /></span></div></td><td className="wide"><Hit text={x.email} q={q} />{x.phone && <span className="mut">, {x.phone}</span>}</td></>}
   form={(person, onDone, onCancel) => <NewPersonForm orgId={p.org.id} person={person} onDone={onDone} onCancel={onCancel} />} />;
 export const Items = (p: Tab) => <SavedList<Item> {...p} kind="items" one="item" many="saved items" search="Search items, details or codes" columns={3} gone="Old invoices keep it."
   none={['No saved items yet', 'Save work you bill often, so you can find it in seconds on an invoice.']} head={<><th>Item</th><th>Details</th><th className="r">Price</th></>}

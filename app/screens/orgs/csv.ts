@@ -3,10 +3,10 @@ import { toMinor } from '../../../shared/money';
 
 /** `line` is the row number the owner sees in a spreadsheet. */
 export type Found<T> = { good: (T & { line: number })[]; bad: { line: number; text: string; why: string }[] };
-export type NewPerson = { name: string; email: string };
+export type NewPerson = { name: string; email: string; phone: string };
 export type NewItem = { name: string; price: number; details: string[] };
 export const examples = {
-  people: 'Name,Email\nAlex Morgan,alex@example.com\nPriya Shah,priya@example.com\n',
+  people: 'Name,Email,Phone\nAlex Morgan,alex@example.com,+44 20 7946 0000\nPriya Shah,priya@example.com,\n',
   items: 'Item,Price,Details\nWebsite design,850.00,"Landing page\nFive inner pages"\nMonthly support,120.00,Fixes and small changes\n',
 };
 
@@ -70,9 +70,10 @@ export function readPeople(file: string): Found<NewPerson> {
   let email = col(/e-?mail/i); if (email < 0) email = rows.map((r) => r.cells.findIndex(isEmail)).find((i) => i >= 0) ?? -1;
   if (email < 0) throw new Error('No email addresses were found in this file. It needs a column with the name and one with the email.');
   const first = col(/\b(first|given)\b/i), last = col(/\b(last|family)\b|surname/i); let name = col(/\bname\b/i, /first|last|given|family|company|organi|user|mail/i);
-  if (name < 0 && first < 0) name = col(/contact|person/i, /mail/i); if (name < 0 && first < 0) name = email ? 0 : 1;
+  if (name < 0 && first < 0) name = col(/contact|person/i, /mail|phone|mobile|number/i); if (name < 0 && first < 0) name = email ? 0 : 1;
+  const phone = col(/phone|mobile|\btel\b|\bcell\b/i);
   return sort(rows, (c) => {
-    const p = { name: (name >= 0 ? c[name] ?? '' : `${c[first] ?? ''} ${c[last] ?? ''}`).replace(/\s+/g, ' ').trim().slice(0, 200), email: c[email] ?? '' }, why = !p.email ? 'No email address' : !isEmail(p.email) ? 'The email address is not right' : !p.name ? 'No name' : undefined;
+    const p = { name: (name >= 0 ? c[name] ?? '' : `${c[first] ?? ''} ${c[last] ?? ''}`).replace(/\s+/g, ' ').trim().slice(0, 200), email: c[email] ?? '', phone: (c[phone] ?? '').slice(0, 40) }, why = !p.email ? 'No email address' : !isEmail(p.email) ? 'The email address is not right' : !p.name ? 'No name' : undefined;
     return { value: why ? undefined : p, show: [p.name, p.email], why };
   }, (p) => p.email, 'email');
 }

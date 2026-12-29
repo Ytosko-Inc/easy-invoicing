@@ -5,7 +5,7 @@ import { brand } from '../../brand';
 import { nice } from '../../shared/dates';
 import { lineTotal, money } from '../../shared/money';
 import type { PaperData } from '../../shared/types';
-import { addressLines, facts } from './facts';
+import { facts, fromLines, toLines } from './facts';
 import './fonts.css';
 import { WIDTH, splitPages, type Sheet } from './pages';
 import css from './paper.css?inline';
@@ -82,14 +82,14 @@ function Pages({ paper: p, layout }: { paper: PaperData; layout: Layout | null }
     {many && <div className="pgn"><span>{i < sheets.length - 1 ? `Continues on page ${i + 2}` : p.from.reply}</span><span>Page {i + 1} of {sheets.length}</span></div>}
   </div>);
 }
-const lines = (all: string[]) => all.filter(Boolean).map((x, i) => <div key={i}>{x}</div>);
+const lines = ([first, ...rest]: string[]) => <><b>{first}</b>{rest.map((x, i) => <div key={i}>{x}</div>)}</>;
 /** An amount with more letters than this gets its own line in Details. */
 const LONG = 13;
 const Row = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => <><dt>{k}</dt><dd className={strong ? (v.length > LONG ? 'ref long' : 'ref') : ''}>{v}</dd></>;
 
 /** Logos, number, status line, addresses and details: page 1 only. */
 function Top({ p, f, many }: { p: PaperData; f: ReturnType<typeof facts>; many: boolean }) {
-  const [bad, setBad] = useState(''), size = titleSize(p.number), dot = { background: f.color, borderColor: f.color }, b = p.from, terms = p.terms === null ? '' : p.terms === 0 ? 'Same day' : `${p.terms} day${p.terms === 1 ? '' : 's'}`;
+  const [bad, setBad] = useState(''), size = titleSize(p.number), dot = { background: f.color, borderColor: f.color }, terms = p.terms === null ? '' : p.terms === 0 ? 'Same day' : `${p.terms} day${p.terms === 1 ? '' : 's'}`;
   const details = [['Issued', nice(p.issued)], ['Due', nice(p.due)], ['Terms', terms], ['Your PO', p.po], ['Currency', p.currency]].filter((x) => x[1]) as [string, string][];
   return <>
     <header>
@@ -100,8 +100,8 @@ function Top({ p, f, many }: { p: PaperData; f: ReturnType<typeof facts>; many: 
     {p.style === 'line' && <><div className="ln"><i style={{ width: `${f.filled}%`, background: f.color }} /><u style={{ left: 0, ...dot }} /><u style={{ left: '100%', ...(f.filled === 100 ? dot : {}) }} /></div>
       <div className="lb"><span>Sent {nice(p.issued)}</span><b style={{ color: f.color }}>{f.title}</b><span>{f.right}</span></div></>}
     <div className="three">
-      <section><h3>From</h3><b>{b.business}</b>{lines([b.name, ...addressLines(b), b.reply, b.phone, b.tax && `Tax no. ${b.tax}`])}</section>
-      <section><h3>Billed to</h3><b>{p.to.name}</b>{lines([p.to.person, ...addressLines(p.to.address)])}</section>
+      <section><h3>From</h3>{lines(fromLines(p))}</section>
+      <section><h3>Billed to</h3>{lines(toLines(p))}</section>
       <section className="det"><h3>Details</h3><dl>{details.map(([k, v]) => <Row key={k} k={k} v={v} />)}{many && <Row k={f.total[0]} v={f.total[1]} strong />}</dl></section>
     </div>
   </>;

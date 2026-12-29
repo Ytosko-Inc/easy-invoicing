@@ -94,7 +94,9 @@ test('people: checked, the same email only once, changed, hidden', async () => {
   expect((await add('Johnny', 'JOHN@example.com')).error).toBe('John Doe already has JOHN@example.com');
   const q = await add('John Doe', 'john.sales@example.com'); expect(q.id).toBeTruthy();
   expect((await call('PUT', `/people/${q.id}`, { email: 'john@example.com' })).error).toBe('John Doe already has john@example.com');
-  expect(await call<Person>('PUT', `/people/${q.id}`, { name: 'Jon Doe' })).toEqual({ id: q.id, name: 'Jon Doe', email: 'john.sales@example.com' });
+  expect(await call<Person>('PUT', `/people/${q.id}`, { name: 'Jon Doe', phone: ' +44 20 7946 0000 ' })).toEqual({ id: q.id, name: 'Jon Doe', email: 'john.sales@example.com', phone: '+44 20 7946 0000' });
+  expect((await call<Person>('PUT', `/people/${q.id}`, { name: 'Jon Doe' })).phone).toBe('+44 20 7946 0000');
+  expect((await call<Org>('PUT', '/orgs/ACM', { companyNo: ' 01234567 ' })).companyNo).toBe('01234567'); expect((await call<Org>('PUT', '/orgs/ACM', { terms: 7 })).companyNo).toBe('01234567');
   await db.q('update invoice.orgs set last_people = $1', [{ to: [p.id, q.id], cc: [p.id], bcc: [] }]);
   expect((await send('DELETE', `/people/${p.id}`)).status).toBe(200);
   expect((await call<Org>('GET', '/orgs/ACM'))).toMatchObject({ peopleCount: 1, lastPeople: { to: [q.id], cc: [], bcc: [] } });

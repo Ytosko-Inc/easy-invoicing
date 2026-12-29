@@ -42,7 +42,7 @@ const taken = async (db: Db, codes: string[], org: string | null) => Object.from
 r.get('/api/orgs/units', async (c) => c.json(await taken(c.get('db'), (c.req.query('codes') ?? '').split(',').filter((x) => /^[A-Z]{2,5}$/.test(x)).slice(0, 12), isId(c.req.query('org') ?? '') ? c.req.query('org')! : null)));
 
 const parts: (keyof Address)[] = ['street', 'street2', 'city', 'state', 'zip', 'country'];
-type Details = Pick<Org, 'name' | 'unit' | 'currency' | 'terms' | 'address'>;
+type Details = Pick<Org, 'name' | 'unit' | 'currency' | 'terms' | 'companyNo' | 'address'>;
 /** Checks what was sent. Anything left out stays as it was. */
 function details(b: Record<string, unknown>, was: Details): Details {
   const x = { ...was, ...b } as Record<keyof Details, unknown>, a = { ...was.address, ...(x.address as object) } as Record<string, unknown>;
@@ -52,19 +52,19 @@ function details(b: Record<string, unknown>, was: Details): Details {
   if (unit === 'NEW') throw new Oops('NEW can not be a unit code. Choose another.'); // /organizations/new is a page
   if (!isCurrency(currency)) throw new Oops('Choose a currency');
   if (typeof terms !== 'number' || !Number.isInteger(terms) || terms < 0 || terms > 365) throw new Oops('Pay within must be 0 to 365 days');
-  return { name, unit, currency, terms, address: Object.fromEntries(parts.map((k) => [k, str(a[k])])) as Address };
+  return { name, unit, currency, terms, companyNo: str(x.companyNo, 40), address: Object.fromEntries(parts.map((k) => [k, str(a[k])])) as Address };
 }
 const isTaken = (e: unknown) => (e as { code?: string })?.code === '23505';
 
 async function save(c: Ctx, was: Org | null) {
   const db = c.get('db'), b = await body(c), day = await today(db), next = b.nextCount;
-  const d = details(b, was ?? { name: '', unit: '', currency: 'USD', terms: 14, address: {} as Address });
+  const d = details(b, was ?? { name: '', unit: '', currency: 'USD', terms: 14, companyNo: '', address: {} as Address });
   if (next !== undefined && (typeof next !== 'number' || !Number.isInteger(next) || next < 1 || next > 999_999)) throw new Oops('The next number must be 1 or more');
   if (d.unit !== was?.unit) { const no = (await taken(db, [d.unit], was?.id ?? null))[d.unit]; if (no) throw new Oops(no, 409); }
-  const values = [d.name, d.unit, d.currency, d.terms, d.address];
+  const values = [d.name, d.unit, d.currency, d.terms, d.companyNo, d.address];
   const id = await db.tx(async (t) => {
-    const o = (await (was ? one<{ id: string }>(t, 'update invoice.orgs set name = $1, unit = $2, currency = $3, terms = $4, address = $5 where id = $6 returning id', [...values, was.id])
-      : one<{ id: string }>(t, 'insert into invoice.orgs (name, unit, currency, terms, address, last_used) values ($1,$2,$3,$4,$5, now()) returning id', values)))!.id;
+    const o = (await (was ? one<{ id: string }>(t, 'update invoice.orgs set name = $1, unit = $2, currency = $3, terms = $4, company_no = $5, address = $6 where id = $7 returning id', [...values, was.id])
+      : one<{ id: string }>(t, 'insert into invoice.orgs (name, unit, currency, terms, company_no, address, last_used) values ($1,$2,$3,$4,$5,$6, now()) returning id', values)))!.id;
     if (next !== undefined && next !== was?.nextCount) await setNext(t, o, day.slice(0, 4), next as number);
     return o;
   }).catch((e) => { throw isTaken(e) ? new Oops(`${d.unit} was just taken by another organization. Choose another.`, 409) : e; });
@@ -107,7 +107,7 @@ async function list<T>(c: Ctx, table: 'people' | 'items', select: string, org: s
   if (!at.q) p.recent = (await db.q(recent, params)).length;
   return c.json(p);
 }
-const personCols = 't.id, t.name, t.email', itemCols = 't.id, t.name, t.details, t.price';
+const personCols = 't.id, t.name, t.email, t.phone', itemCols = 't.id, t.name, t.details, t.price';
 r.get('/api/people', (c) => list<Person>(c, 'people', `${personCols}, (select o.name from invoice.orgs o where o.id = t.org_id) as org`, null));
 r.get('/api/orgs/:id/people', async (c) => list<Person>(c, 'people', personCols, await orgId(c)));
 r.get('/api/orgs/:id/items', async (c) => list<Item>(c, 'items', itemCols, await orgId(c)));
@@ -126,12 +126,12 @@ async function once<T>(c: Ctx, run: () => Promise<T | null>, table: 'people' | '
 function person(b: Record<string, unknown>) {
   const name = str(b.name), email = str(b.email, 300);
   if (!name) throw new Oops("Write the person's name"); if (!isEmail(email)) throw new Oops('This email address is not right');
-  return [name, email] as const;
+  return [name, email, str(b.phone, 40)] as const;
 }
 // Someone just added counts as used, so they are on top of the next list.
-r.post('/api/orgs/:id/people', async (c) => { const org = await orgId(c), [name, email] = person(await body(c)); return c.json(await once(c, () => one<Person>(c.get('db'), 'insert into invoice.people as t (org_id, name, email, last_used) values ($1,$2,$3, now()) returning ' + personCols, [org, name, email]), 'people', org, email), 201); });
+r.post('/api/orgs/:id/people', async (c) => { const org = await orgId(c), [name, email, phone] = person(await body(c)); return c.json(await once(c, () => one<Person>(c.get('db'), 'insert into invoice.people as t (org_id, name, email, phone, last_used) values ($1,$2,$3,$4, now()) returning ' + personCols, [org, name, email, phone]), 'people', org, email), 201); });
 r.get('/api/people/:id', async (c) => { const { org_id, ...p } = await row<Person>(c, 'people', personCols, 'This person'); return c.json(p); });
-r.put('/api/people/:id', async (c) => { const p = await row<Person>(c, 'people', personCols, 'This person'), [name, email] = person({ ...p, ...(await body(c)) }); return c.json(await once(c, () => one<Person>(c.get('db'), 'update invoice.people t set name = $2, email = $3 where id = $1 returning ' + personCols, [p.id, name, email]), 'people', p.org_id, email)); });
+r.put('/api/people/:id', async (c) => { const p = await row<Person>(c, 'people', personCols, 'This person'), [name, email, phone] = person({ ...p, ...(await body(c)) }); return c.json(await once(c, () => one<Person>(c.get('db'), 'update invoice.people t set name = $2, email = $3, phone = $4 where id = $1 returning ' + personCols, [p.id, name, email, phone]), 'people', p.org_id, email)); });
 r.delete('/api/people/:id', async (c) => {
   const p = await row<Person>(c, 'people', personCols, 'This person');
   await c.get('db').tx(async (t) => {
@@ -155,7 +155,7 @@ r.delete('/api/items/:id', async (c) => { const t = await row<Item>(c, 'items', 
 /* ---------- import: Postgres reads and checks the rows itself, because the Worker has 10 ms ---------- */
 const clean = (x: string) => `btrim(regexp_replace(coalesce(${x}, ''), '[\\x01-\\x1f\\x7f]', ' ', 'g'))`;
 const imports = {
-  people: { key: 'email', insert: `insert into invoice.people (org_id, name, email) select distinct on (lower(email)) $1::uuid, left(name, 200), email from (select n, ${clean(`x->>'name'`)} as name, ${clean(`x->>'email'`)} as email from raw) y where name <> '' and length(email) < 255 and email ~ $3 order by lower(email), n` },
+  people: { key: 'email', insert: `insert into invoice.people (org_id, name, email, phone) select distinct on (lower(email)) $1::uuid, left(name, 200), email, left(phone, 40) from (select n, ${clean(`x->>'name'`)} as name, ${clean(`x->>'email'`)} as email, ${clean(`x->>'phone'`)} as phone from raw) y where name <> '' and length(email) < 255 and email ~ $3 order by lower(email), n` },
   items: { key: 'name', insert: `insert into invoice.items (org_id, name, details, price) select distinct on (lower(name)) $1::uuid, name, details, price::bigint from (select n, left(${clean(`x->>'name'`)}, 200) as name, case when x->>'price' ~ $3 then (x->>'price')::numeric end as price,
     coalesce((select jsonb_agg(left(d, 200) order by i) from (select i, ${clean('v')} as d from jsonb_array_elements_text(case jsonb_typeof(x->'details') when 'array' then x->'details' else '[]' end) with ordinality e(v, i)) f where d <> ''), '[]') as details from raw) y where name <> '' and price <= ${topPrice} and jsonb_array_length(details) <= 5 order by lower(name), n` },
 };

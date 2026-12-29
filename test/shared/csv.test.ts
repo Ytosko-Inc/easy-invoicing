@@ -19,12 +19,12 @@ test('files from Excel: UTF-8 with a mark, old Windows text and UTF-16', () => {
 
 test('people with a header in any order; what is skipped says why and where', () => {
   const x = readPeople('Phone,E-mail address,Full name\n1,ann@example.com,Ann\n\n2,nope,Bob\n3,cat@example.com,\n4,ANN@example.com,Ann again\n');
-  expect(x.good).toEqual([{ line: 2, name: 'Ann', email: 'ann@example.com' }]);
+  expect(x.good).toEqual([{ line: 2, name: 'Ann', email: 'ann@example.com', phone: '1' }]);
   expect(x.bad).toEqual([{ line: 4, text: 'Bob, nope', why: 'The email address is not right' }, { line: 5, text: 'cat@example.com', why: 'No name' }, { line: 6, text: 'Ann again, ANN@example.com', why: 'Same email as row 2' }]);
 });
 test('people without a header, and with first and last names', () => {
   expect(readPeople('Ann Lee,ann@example.com\nBob,bob@example.com').good).toHaveLength(2);
-  expect(readPeople('ann@example.com;Ann Lee').good).toEqual([{ line: 1, name: 'Ann Lee', email: 'ann@example.com' }]);
+  expect(readPeople('ann@example.com;Ann Lee').good).toEqual([{ line: 1, name: 'Ann Lee', email: 'ann@example.com', phone: '' }]);
   expect(readPeople('First Name,Last Name,Email\nAnn,Lee,ann@example.com').good[0]!.name).toBe('Ann Lee');
 });
 test('a file without the needed columns, or an empty one, is explained', () => {

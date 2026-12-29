@@ -49,10 +49,10 @@ const place = { client: 'Client', items: 'Items', mail: 'Mail', settings: 'Invoi
 async function prepare(t: Db, env: Env, v: InvoiceDb, s: Settings, x: { mode: Mode; day: Day; due?: Day }) {
   const org = v.org_id ? await loadOrg(t, v.org_id, x.day) : null, mail = x.mode !== 'none', fresh = !v.number;
   // People the owner took out of the organization don't get anything any more.
-  const found = await t.q<Person>('select id, name, email from invoice.people where org_id = $1 and not hidden and id::text in (select jsonb_array_elements_text($2::jsonb))', [v.org_id, everyone(v.people)]);
+  const found = await t.q<Person>('select id, name, email, phone from invoice.people where org_id = $1 and not hidden and id::text in (select jsonb_array_elements_text($2::jsonb))', [v.org_id, everyone(v.people)]);
   const here = (ids: string[]) => ids.filter((i) => found.some((p) => p.id === i)), people: People = { to: here(v.people.to), cc: here(v.people.cc), bcc: here(v.people.bcc) };
   const content: Content = { ...v.content, lines: written(v.content.lines) }, person = found.find((p) => p.id === people.to[0]) ?? null, method = await loadMethod(t, content.methodId);
-  const snapshot: Snapshot = { org: { name: org?.name ?? '', unit: org?.unit ?? '', address: org?.address ?? { street: '', street2: '', city: '', state: '', zip: '', country: '' }, logo: org?.logo ?? null, currency: v.currency }, person, business: s.business, method };
+  const snapshot: Snapshot = { org: { name: org?.name ?? '', companyNo: org?.companyNo ?? '', unit: org?.unit ?? '', address: org?.address ?? { street: '', street2: '', city: '', state: '', zip: '', country: '' }, logo: org?.logo ?? null, currency: v.currency }, person, business: s.business, method };
   const due = v.paid_first ? null : x.due ?? addDays(x.day, content.terms);
   const paper = buildPaper({ ...snapshot, number: v.number ?? org?.nextNumber ?? '', status: v.paid_first ? 'paid' : 'unpaid', content, issued: x.day, due, paidFirst: v.paid_first, link: linkOf(env, v.code) });
   const last = x.mode === 'rec' ? await lastRun(t, v.id) : null, [gap] = missing({ orgId: v.org_id, people, content, texts: v.texts, mode: x.mode, schedule: v.schedule, paper, myName: nameOf(s), last, runs: v.runs });

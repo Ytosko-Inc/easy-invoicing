@@ -11,8 +11,8 @@ import type { InvoiceToEdit, Line, Org } from '../../shared/types';
 import { paper } from './paper';
 
 export const line = (x: Partial<Line> = {}): Line => ({ name: 'Design', details: [''], qty: 1, price: 10_000, ...x });
-export const org: Org = { id: 'o1', name: 'Acme', unit: 'ACM', currency: 'USD', terms: 14, address: { street: '', street2: '', city: 'Leeds', state: '', zip: '', country: '' }, logo: null, nextNumber: 'INVACM2026003', nextCount: 3, peopleCount: 2, itemsCount: 1, lastPeople: { to: ['p1'], cc: [], bcc: [] } };
-export const mina = { id: 'p1', name: 'Mina', email: 'mina@example.com' }, method = { id: 'm1', type: 'bank', name: 'First Bank', holder: 'R', number: '1', branch: '', kind: '', swift: '', routing: '', currency: null };
+export const org: Org = { id: 'o1', name: 'Acme', unit: 'ACM', currency: 'USD', terms: 14, companyNo: '', address: { street: '', street2: '', city: 'Leeds', state: '', zip: '', country: '' }, logo: null, nextNumber: 'INVACM2026003', nextCount: 3, peopleCount: 2, itemsCount: 1, lastPeople: { to: ['p1'], cc: [], bcc: [] } };
+export const mina = { id: 'p1', name: 'Mina', email: 'mina@example.com', phone: '' }, method = { id: 'm1', type: 'bank', name: 'First Bank', holder: 'R', number: '1', branch: '', kind: '', swift: '', routing: '', currency: null };
 const settings = { profile: { name: 'Robin', picture: null, email: 'r@example.com' }, business: { ...defaultBusiness, reply: 'r@example.com' }, signature: defaultSignature, texts: defaultTexts, sending: { zone: 'Asia/Dhaka', time: '10:00', domain: 'example.com', local: 'billing' }, keys: { server: '1234', account: null, gemini: null }, today: '2026-12-29' };
 export const base = (x: Partial<InvoiceToEdit> = {}): InvoiceToEdit => ({
   id: `i${++made}`, code: 'c', number: null, status: 'draft', org, people: { to: ['p1'], cc: [], bcc: [] }, chosen: [mina], content: { ...emptyContent('Robin'), lines: [line()], methodId: 'm1' }, texts: defaultTexts, firstTexts: defaultTexts, mode: 'now', schedule: null, paidFirst: null,

@@ -11,7 +11,7 @@ import NewOrganization from '../../app/screens/orgs/NewOrganization';
 import Organization from '../../app/screens/orgs/Organization';
 
 vi.mock('../../app/session', () => ({ token: async () => 't', sessionEnded: () => {} }));
-const org: Org = { id: 'o1', name: 'Acme', unit: 'ACM', currency: 'USD', terms: 14, address: { street: '', street2: '', city: 'Leeds', state: '', zip: '', country: 'United Kingdom' }, logo: null, nextNumber: 'INVACM2026003', nextCount: 3, peopleCount: 0, itemsCount: 0, lastPeople: { to: [], cc: [], bcc: [] } };
+const org: Org = { id: 'o1', name: 'Acme', unit: 'ACM', currency: 'USD', terms: 14, companyNo: '', address: { street: '', street2: '', city: 'Leeds', state: '', zip: '', country: 'United Kingdom' }, logo: null, nextNumber: 'INVACM2026003', nextCount: 3, peopleCount: 0, itemsCount: 0, lastPeople: { to: [], cc: [], bcc: [] } };
 let sent: [string, string, unknown][];
 beforeEach(() => {
   queries.clear(); sent = [];
@@ -55,5 +55,5 @@ test('the arrows in the item list change the quantity and do not pick the item',
 test('a new person: what was typed goes in the right box', async () => {
   const done = vi.fn(); render(<NewPersonForm orgId="o1" typed="mina@example.com" onDone={done} onCancel={() => {}} />);
   expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('mina@example.com'); await userEvent.type(screen.getByLabelText('Name'), 'Mina{enter}');
-  await waitFor(() => expect(done).toHaveBeenCalledWith({ id: 'p1', name: 'Mina', email: 'mina@example.com' }));
+  await waitFor(() => expect(done).toHaveBeenCalledWith({ id: 'p1', name: 'Mina', email: 'mina@example.com', phone: '' }));
 });

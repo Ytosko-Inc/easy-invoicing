@@ -17,7 +17,7 @@ const events = async (id: string) => (await db.q<{ text: string }>('select text 
 
 beforeAll(async () => {
   db = await testDb(); org = (await db.q<{ id: string }>(`insert into invoice.orgs (name, unit, currency) values ('Example Studio','EXS','GBP') returning id`))[0]!.id;
-  person = (await db.q<{ id: string }>(`insert into invoice.people (org_id, name, email) values ($1,'Alex Morgan','private-to@example.com') returning id`, [org]))[0]!.id; await db.q(`insert into invoice.people (org_id, name, email) values ($1,'Hidden Boss','private-cc@example.com')`, [org]);
+  person = (await db.q<{ id: string }>(`insert into invoice.people (org_id, name, email) values ($1,'Alex Morgan','alex@example.com') returning id`, [org]))[0]!.id; await db.q(`insert into invoice.people (org_id, name, email) values ($1,'Hidden Boss','private-cc@example.com')`, [org]);
 });
 afterAll(() => db.close());
 beforeEach(() => { print.mockReset(); print.mockImplementation(async () => new Response('%PDF-1.4 test')); });
@@ -26,13 +26,13 @@ async function add(o: Record<string, unknown> = {}) {
   const code = `code${String(++n).padStart(20, '0')}`, cc = (await db.q<{ id: string }>(`select id from invoice.people where name = 'Hidden Boss'`))[0]!.id, x: Record<string, unknown> = {
     code, org_id: org, number: `INVEXS2026${100 + n}`, status: 'unpaid', people: { to: [person], cc: [cc], bcc: [cc] }, texts: { ...defaultTexts, paid: { ...defaultTexts.paid, subject: 'private-text' } }, currency: 'GBP', total: 10000, issued_on: '2026-12-01', due_on: '2099-01-01', sent_at: '2026-12-01T00:00:00Z',
     content: { ...emptyContent('private-sender', 'private-local'), lines: [{ name: 'Design', details: ['One'], qty: 1, price: 10000, itemId: 'private-item' }] },
-    snapshot: { org: { name: 'Example Studio', unit: 'EXS', currency: 'GBP', address: {}, logo: null }, person: { id: person, name: 'Alex Morgan', email: 'private-to@example.com' }, business: { business: 'Sample Business', reply: 'hello@example.com', secret: 'private-business' }, method: { id: 'private-method', type: 'bank', name: 'Example Bank', number: '0000', used: 'private-used' } }, ...o };
+    snapshot: { org: { name: 'Example Studio', unit: 'EXS', currency: 'GBP', address: {}, logo: null }, person: { id: person, name: 'Alex Morgan', email: 'alex@example.com' }, business: { business: 'Sample Business', reply: 'hello@example.com', secret: 'private-business' }, method: { id: 'private-method', type: 'bank', name: 'Example Bank', number: '0000', used: 'private-used' } }, ...o };
   const k = Object.keys(x), id = (await db.q<{ id: string }>(`insert into invoice.invoices (${k}) values (${k.map((_, i) => `$${i + 1}`)}) returning id`, Object.values(x)))[0]!.id; return { id, code };
 }
 
 test('a client sees the invoice and nothing private', async () => {
   const v = await add(), r = await get(`/api/public/i/${v.code}`), text = await r.text(); expect(r.status).toBe(200);
-  expect(JSON.parse(text)).toMatchObject({ number: 'INVEXS2026101', to: { person: 'Alex Morgan' }, method: { number: '0000' }, lines: [{ name: 'Design' }], link: `https://x.test/i/${v.code}` });
+  expect(JSON.parse(text)).toMatchObject({ number: 'INVEXS2026101', to: { person: 'Alex Morgan', email: 'alex@example.com', phone: '', companyNo: '' }, method: { number: '0000' }, lines: [{ name: 'Design' }], link: `https://x.test/i/${v.code}` });
   for (const x of ['private', 'Hidden Boss', v.id, org, person]) expect(text).not.toContain(x); expect(r.headers.get('x-robots-tag')).toContain('noindex'); expect(r.headers.get('cache-control')).toContain('no-store');
 });
 test('drafts, scheduled and recurring invoices look the same as a wrong code', async () => {

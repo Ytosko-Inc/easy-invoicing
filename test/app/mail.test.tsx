@@ -61,7 +61,7 @@ test('without a key the reason is shown', async () => {
 });
 
 test('preview: people, subject, file name, and a frame that can not run scripts', () => {
-  const p = (n: number) => ({ id: String(n), name: `Person ${n}`, email: `p${n}@example.com` });
+  const p = (n: number) => ({ id: String(n), name: `Person ${n}`, email: `p${n}@example.com`, phone: '' });
   render(<MailPreview mail={defaultTexts.sent} kind="sent" paper={paper} values={values} signature={defaultSignature} from={{ name: 'Test Owner', email: 'billing@example.com' }} people={{ to: [p(1)], cc: [1, 2, 3, 4, 5, 6].map(p), bcc: [] }} />);
   expect(screen.getByText('Test Owner (billing@example.com)')).toBeTruthy(); expect(screen.getByText('Person 1 (p1@example.com), Person 2 (p2@example.com), Person 3 (p3@example.com) and 3 more')).toBeTruthy(); expect(screen.queryByText('Bcc')).toBeNull();
   expect(screen.getByText('Invoice INVEXS2026008 from Test Owner')).toBeTruthy(); expect(screen.getByText('INVEXS2026008.pdf')).toBeTruthy(); expect(screen.getByTitle('The email').getAttribute('sandbox')).not.toContain('allow-scripts');

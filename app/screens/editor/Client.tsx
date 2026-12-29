@@ -35,7 +35,7 @@ function NewOrg({ onClose, onDone }: { onClose: () => void; onDone: (id: string)
   const s = useSettings(), box = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('[name=client-org]')?.focus()); return () => cancelAnimationFrame(t); }, []);
   if (!s) return null;
-  const start = { name: '', unit: '', currency: 'USD' as const, terms: 14, nextCount: '1', address: { street: '', street2: '', city: '', state: '', zip: '', country: s.business.country } };
+  const start = { name: '', unit: '', currency: 'USD' as const, terms: 14, companyNo: '', nextCount: '1', address: { street: '', street2: '', city: '', state: '', zip: '', country: s.business.country } };
   return <Dialog title="New organization" onClose={onClose}><div className="neworg" ref={box}><DetailsForm start={start} year={s.today.slice(0, 4)} logo={<span className="mut">You can add a logo later, on its own page.</span>}
     onSave={async (e) => { const o = await api<Org>('/orgs', { json: { ...start, ...e, nextCount: e.nextCount ?? 1 } }); void refresh('/orgs'); toast(`${o.name} created. Now add its people.`); await onDone(o.id); }} /></div></Dialog>;
 }

@@ -14,7 +14,7 @@ import { paper } from './paper';
 vi.mock('../../app/session', () => ({ token: async () => 't', sessionEnded: () => {} }));
 const settings = { today: '2026-12-29', profile: { ...defaultProfile, name: 'Robin Sample' }, business: defaultBusiness, signature: defaultSignature, texts: defaultTexts, sending: { ...defaultSending, domain: 'example.com' }, keys: { server: '1234', account: null, gemini: null } };
 const base: Invoice = {
-  id: 'i1', code: 'abc', number: 'INVEXS2026008', status: 'unpaid', org: null, people: { to: ['p1'], cc: [], bcc: [] }, chosen: [{ id: 'p1', name: 'Alex Morgan', email: 'alex@example.com' }], content: { ...emptyContent('Robin Sample'), methodId: 'm1' }, texts: defaultTexts, mode: 'now', schedule: null, paidFirst: null,
+  id: 'i1', code: 'abc', number: 'INVEXS2026008', status: 'unpaid', org: null, people: { to: ['p1'], cc: [], bcc: [] }, chosen: [{ id: 'p1', name: 'Alex Morgan', email: 'alex@example.com', phone: '' }], content: { ...emptyContent('Robin Sample'), methodId: 'm1' }, texts: defaultTexts, mode: 'now', schedule: null, paidFirst: null,
   currency: 'GBP', total: 120000, received: 0, left: 120000, issued: '2026-12-29', due: '2027-01-12', sentAt: null, nextAt: null, paused: false, paidOn: null, cancelledOn: null, refundedOn: null, overdueShown: false, noEmail: false, bounced: null, payments: [], paper: paper(),
 };
 let v: Invoice, rows: InvoiceRow[], sent: { url: string; body: Record<string, unknown> }[], answer: object, fail: boolean;

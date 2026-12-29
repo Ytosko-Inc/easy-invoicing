@@ -109,5 +109,5 @@ r.delete('/api/invoices/:id', async (c) => {
 /** Who got the last invoice of this organization, with names. Removed people are left out. */
 r.get('/api/orgs/:id/last-people', async (c) => {
   if (!isId(c.req.param('id'))) throw new Oops('This organization was not found', 404);
-  return c.json(await c.var.db.q<Person>(`select p.id, p.name, p.email from invoice.people p join invoice.orgs o on o.id = p.org_id where o.id = $1 and not p.hidden and p.id::text in (select jsonb_array_elements_text((o.last_people->'to') || (o.last_people->'cc') || (o.last_people->'bcc')))`, [c.req.param('id')]));
+  return c.json(await c.var.db.q<Person>(`select p.id, p.name, p.email, p.phone from invoice.people p join invoice.orgs o on o.id = p.org_id where o.id = $1 and not p.hidden and p.id::text in (select jsonb_array_elements_text((o.last_people->'to') || (o.last_people->'cc') || (o.last_people->'bcc')))`, [c.req.param('id')]));
 });

@@ -11,7 +11,7 @@ export default function NewOrganization() {
   useTitle('New organization');
   const settings = useGet<Settings>('/settings'), go = useNavigate(), [logo, setLogo] = useState<{ file: Blob; url: string } | null>(null);
   useEffect(() => () => { if (logo) URL.revokeObjectURL(logo.url); }, [logo]);
-  const s = settings.data, start: Form = { name: '', unit: '', currency: 'USD', terms: 14, nextCount: '1', address: { street: '', street2: '', city: '', state: '', zip: '', country: s?.business.country ?? '' } };
+  const s = settings.data, start: Form = { name: '', unit: '', currency: 'USD', terms: 14, companyNo: '', nextCount: '1', address: { street: '', street2: '', city: '', state: '', zip: '', country: s?.business.country ?? '' } };
   const pick = async () => { try { const file = await choosePicture(); if (file) setLogo({ file, url: URL.createObjectURL(file) }); } catch (e) { oops(e); } };
   return <div className="pad">
     <div className="top"><div className="row"><Link className="ic" to="/organizations" aria-label="Back to organizations">{ic.back}</Link><h1>New organization</h1></div></div>

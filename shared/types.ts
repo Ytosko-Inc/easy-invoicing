@@ -3,10 +3,12 @@ export type Currency = 'USD' | 'BDT' | 'GBP' | 'EUR' | 'INR';
 export type Day = string;
 
 export type Address = { street: string; street2: string; city: string; state: string; zip: string; country: string };
-export type Person = { id: string; name: string; email: string };
+export type Person = { id: string; name: string; email: string; phone: string };
 export type Item = { id: string; name: string; details: string[]; price: number };
 export type Org = {
   id: string; name: string; unit: string; currency: Currency; terms: number; address: Address;
+  /** The registration number, for example at Companies House. Often empty. */
+  companyNo: string;
   /** Address of the logo picture, or null. */
   logo: string | null;
   /** The next invoice number this year, for example INVEXS2026008. */
@@ -90,7 +92,7 @@ export type PaperData = {
   number: string; status: Exclude<Status, 'draft' | 'scheduled' | 'recurring'>; style: 'line' | 'band'; currency: Currency;
   issued: Day; due: Day | null; terms: number | null; po: string; note: string; paidFirst: boolean;
   paidOn: Day | null; cancelledOn: Day | null; refundedOn: Day | null;
-  from: Business; to: { name: string; person: string; address: Address; logo: string | null };
+  from: Business; to: { name: string; companyNo: string; person: string; email: string; phone: string; address: Address; logo: string | null };
   method: Method | null; lines: Line[]; discount: Discount | null; tax: Tax | null; received: number;
   /** The client's private page. */ link: string;
 };

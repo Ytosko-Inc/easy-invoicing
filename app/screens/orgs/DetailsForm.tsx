@@ -9,7 +9,7 @@ import Unsaved from './Unsaved';
 import { unitIdeas } from './unit';
 import './orgs.css';
 
-export type Form = { name: string; unit: string; currency: Currency; terms: number; address: Address; nextCount: string };
+export type Form = { name: string; unit: string; currency: Currency; terms: number; companyNo: string; address: Address; nextCount: string };
 export type Edits = Partial<Omit<Form, 'nextCount'>> & { nextCount?: number };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 function useLater<T>(x: T): T { const [y, set] = useState(x); useEffect(() => { const t = setTimeout(() => set(x), 250); return () => clearTimeout(t); }, [x]); return y; }
@@ -36,6 +36,7 @@ export default function DetailsForm({ org, start, year, logo, extra, onSave }: {
       <label className="c4">Organization name<input name="client-org" value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="Company name" maxLength={120} autoComplete="off" data-1p-ignore data-lpignore="true" autoFocus={!org} /></label>
       <label className="c2">Unit code<input name="unit" value={f.unit} onChange={(e) => set({ unit: e.target.value.replace(/[^a-z]/gi, '').toUpperCase() })} placeholder="ABC" maxLength={5} autoComplete="off" autoCapitalize="characters" spellCheck={false} style={{ fontWeight: 600 }} aria-describedby="unit-note" aria-invalid={!!clash} /></label>
       <p className={`c6 ${clash ? 'bad' : 'mut'}`} id="unit-note" role="status" style={{ marginTop: -6 }}>{clash ?? (org && f.unit !== org.unit && org.nextCount > 1 ? 'Invoices that were sent keep their old number. New ones use the new code.' : '2 to 5 letters. It goes in every invoice number, so numbers never clash between clients.')}</p>
+      <label className="c6">Company number<input name="company-no" value={f.companyNo} onChange={(e) => set({ companyNo: e.target.value })} placeholder="Optional, shown on the invoice" maxLength={40} autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true" /></label>
       <AddressFields value={f.address} onChange={(x) => set({ address: { ...f.address, ...x } })} />
       <label className="c2">Currency<select name="currency" value={f.currency} onChange={(e) => set({ currency: e.target.value as Currency })}>{Object.entries(currencies).map(([k, c]) => <option key={k} value={k}>{c.name}</option>)}</select></label>
       <label className="c2">Pay within<select name="terms" value={f.terms} onChange={(e) => set({ terms: Number(e.target.value) })}>{terms.map((t) => <option key={t} value={t}>{t ? `${t} days` : 'The same day'}</option>)}</select></label>

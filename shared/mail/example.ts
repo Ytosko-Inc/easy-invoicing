@@ -8,7 +8,7 @@ export function examplePaper(kind: MailKind, business: Business = defaultBusines
   return {
     number: 'INVEXS2026008', status: paid ? 'paid' : kind === 'part' ? 'part' : kind === 'remind' ? 'overdue' : kind === 'cancelled' ? 'cancelled' : 'unpaid', style: 'line', currency: 'GBP',
     issued: '2026-12-01', due: kind === 'pre' ? null : '2026-12-15', terms: kind === 'pre' ? null : 14, po: '', note: '', paidFirst: kind === 'pre', paidOn: paid ? '2026-12-08' : null, cancelledOn: kind === 'cancelled' ? '2026-12-03' : null, refundedOn: null,
-    from: business, to: { name: 'Example Studio', person: 'Alex Morgan', address: { street: '12 Sample Street', street2: '', city: 'London', state: '', zip: 'SE1 0AA', country: 'United Kingdom' }, logo: null },
+    from: business, to: { name: 'Example Studio', companyNo: '', person: 'Alex Morgan', email: 'alex@example.com', phone: '', address: { street: '12 Sample Street', street2: '', city: 'London', state: '', zip: 'SE1 0AA', country: 'United Kingdom' }, logo: null },
     method: null, lines, discount: null, tax: null, received: paid ? totals(lines).total : kind === 'part' ? 40000 : 0, link: 'https://example.com/i/example',
   };
 }
