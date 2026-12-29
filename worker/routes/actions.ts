@@ -1,9 +1,9 @@
+import { mailStop, payment, standing } from '../../shared/act';
 import { addDays, at, dayAfter, dayOf, isDay, nice, short } from '../../shared/dates';
 import { clean } from '../../shared/mail/clean';
 import { mailProblem, mailValues } from '../../shared/mail/values';
 import { money } from '../../shared/money';
 import { forClient } from '../../shared/paper';
-import { payment, standing } from '../../shared/pay';
 import { can, statusName } from '../../shared/status';
 import type { Day, Mail, MailKind, Settings } from '../../shared/types';
 import { one, type Db } from '../db';
@@ -32,8 +32,8 @@ const set = (t: Db, id: string, values: Partial<InvoiceDb>, seen = true) => {
   const k = Object.keys(values);
   return t.q(`update invoice.invoices set ${k.map((c, i) => `${c} = $${i + 2}, `).join('')}revision = revision + ${seen ? 1 : 0}, updated_at = now() where id = $1`, [id, ...Object.values(values)]);
 };
-/** Takes back emails that did not go out yet. One that is being sent right now can't be stopped. */
-const unqueue = async (t: Db, id: string, where: string, params: unknown[] = []) => (await t.q(`delete from invoice.jobs where invoice_id = $1 and state = 'waiting' and ${where} returning id`, [id, ...params])).length > 0;
+/** Takes back emails that did not go out yet. One that was handed to Postmark can't be stopped. */
+const unqueue = async (t: Db, id: string, where: string, params: unknown[] = []) => (await t.q(`delete from invoice.jobs where invoice_id = $1 and (state = 'waiting' or (state = 'working' and handed_at is null)) and ${where} returning id`, [id, ...params])).length > 0;
 
 /** Puts the invoice where its payments say it is. */
 async function settle(t: Db, v: InvoiceDb) {
@@ -133,7 +133,7 @@ type Action = keyof typeof actions | 'now';
 
 /** One invoice, all or nothing. Says if an email is waiting. Throws an Oops when it can't be done. */
 const act = (db: Db, env: Env, id: string, action: keyof typeof actions, x: Ask, s: Settings) => db.tx(async (t) => {
-  const v = need(await one<InvoiceDb>(t, 'select * from invoice.invoices where id = $1 for update', [id]), 'This invoice'), click = x.id ? `click:${x.id}:${id}` : undefined;
+  const v = need(await one<InvoiceDb>(t, 'select * from invoice.invoices where id = $1 for no key update', [id]), 'This invoice'), click = x.id ? `click:${x.id}:${id}` : undefined;
   if (click && (await one(t, 'select 1 from invoice.events where key = $1', [click]))) return false;
   const status = shownStatus(v, s.today);
   if (!can({ status, received: v.received, noEmail: v.no_email, number: v.number, paused: v.paused }, action)) throw new Oops(`${v.number ?? 'This invoice'} is ${statusName[status].toLowerCase()}${v.paused ? ' and paused' : ''}, so this can't be done`);
@@ -142,8 +142,9 @@ const act = (db: Db, env: Env, id: string, action: keyof typeof actions, x: Ask,
   if (mail) {
     // The email is checked against the invoice as it is now, after the change.
     const now = (await loadInvoice(t, env, { id }, s))!, m = x.mail && x.mail !== 'own' ? x.mail : now.texts[mail.kind];
+    const off = mailStop(s); if (off) throw new Oops(off);
     if (!now.people.to.length) throw new Oops(`${v.number} has nobody to email. Nobody is in To.`);
-    const problem = mailProblem(m, mailValues({ paper: forClient(now.paper, now.overdueShown), kind: mail.kind, myName: v.content.sender.name || s.profile.name, amount: mail.amount }));
+    const problem = mailProblem(m, mailValues({ paper: forClient(now.paper, now.overdueShown), kind: mail.kind, myName: s.profile.name, amount: mail.amount }));
     if (problem) throw new Oops(problem);
     const { amount } = mail, added = await queueMail(t, { invoiceId: id, kind: mail.kind, key: mail.key, mail: m, people: now.people, facts: amount ? { amount } : {} });
     if (!added) return false; // two tabs in the same minute: one reminder is enough

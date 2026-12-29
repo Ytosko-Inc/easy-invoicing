@@ -23,7 +23,7 @@ const jobs = (id: string) => db.q<{ key: string; kind: string; mail: Mail; facts
 const events = async (id: string) => (await db.q<{ text: string }>('select text from invoice.events where invoice_id = $1 order by id', [id])).map((e) => e.text);
 const row = async (id: string) => (await db.q<Record<string, unknown>>('select * from invoice.invoices where id = $1', [id]))[0]!;
 
-beforeAll(async () => { db = await testDb(); org = await addOrg(db); alex = await addPerson(db, org, 'Alex Morgan', 'alex@example.com'); await db.q('insert into invoice.rates values ($1, $2), ($3, $4)', ['2026-01-01', { GBP: 1 }, today, { GBP: 0.78 }]); });
+beforeAll(async () => { db = await testDb(); org = await addOrg(db); alex = await addPerson(db, org, 'Alex Morgan', 'alex@example.com'); await db.q('insert into invoice.rates values ($1, $2), ($3, $4)', ['2026-01-01', { GBP: 1 }, today, { GBP: 0.78 }]); await db.q(`insert into invoice.secrets values ('server', 'x', '1234')`); await db.q(`insert into invoice.settings values ('sending', $1)`, [{ domain: 'example.com' }]); });
 afterAll(() => db.close());
 beforeEach(() => { vi.mocked(kick).mockClear(); vi.mocked(sendInvoice).mockReset(); });
 // Whatever was done, the money adds up: what an invoice received is the sum of its payments, and never less than nothing.
@@ -123,8 +123,11 @@ test('an email that can not be sent changes nothing at all', async () => {
   const id = await add(), was = await row(id); for (const [mail, text] of [[{ ...defaultTexts.paid, subject: ' ' }, 'a subject'], [{ ...defaultTexts.paid, body: '<p>{{amount_left}}</p>' }, "can't be filled in"], [{ ...defaultTexts.paid, body: '<script>x</script>' }, 'a message']] as const) expect((await go(id, 'paid', { mail })).why).toContain(text);
   expect(await row(id)).toEqual(was); expect(await events(id)).toEqual([]); const r = await go(id, 'paid', { mail: { ...defaultTexts.paid, body: '<p onclick="x">Hi {{person}}<script>x</script></p>' } }); expect(r.done).toBe(1); expect((await jobs(id))[0]!.mail.body).toBe('<p>Hi {{person}}</p>');
 });
+test('without Postmark a payment can be saved, but not with an email', async () => {
+  await db.q(`update invoice.secrets set name = 'account'`); const id = await add(); expect((await go(id, 'paid', { mail: 'own' })).why).toContain('Connect Postmark'); expect((await go(id, 'paid')).done).toBe(1); await db.q(`update invoice.secrets set name = 'server'`);
+});
 test('later changes in Settings never reach the texts of an old invoice', async () => {
-  const id = await add(); await db.q(`insert into invoice.settings values ('texts', $1)`, [{ remind: { ...defaultTexts.remind, subject: 'New' }, cancelled: { ...defaultTexts.cancelled, subject: 'New' } }]); await go(id, 'remind'); expect((await jobs(id))[0]!.mail.subject).toBe(defaultTexts.remind.subject); await go(id, 'cancel', { mail: 'own' }); expect((await jobs(id))[0]!.mail.subject).toBe(defaultTexts.cancelled.subject); await db.q('delete from invoice.settings');
+  const id = await add(); await db.q(`insert into invoice.settings values ('texts', $1)`, [{ remind: { ...defaultTexts.remind, subject: 'New' }, cancelled: { ...defaultTexts.cancelled, subject: 'New' } }]); await go(id, 'remind'); expect((await jobs(id))[0]!.mail.subject).toBe(defaultTexts.remind.subject); await go(id, 'cancel', { mail: 'own' }); expect((await jobs(id))[0]!.mail.subject).toBe(defaultTexts.cancelled.subject); await db.q(`delete from invoice.settings where part = 'texts'`);
 });
 test.each([
   [{ action: 'explode' }, 'not understood'], [{ action: 'constructor' }, 'not understood'], [{ ids: [] }, 'not understood'], [{ ids: ['x'] }, 'not understood'], [{ id: 'x' }, 'not understood'], [{ id: undefined }, 'not understood'], [{ amount: 0 }, 'more than 0'], [{ amount: -5 }, 'more than 0'], [{ amount: 1.5 }, 'more than 0'], [{ amount: '5' }, 'more than 0'],
