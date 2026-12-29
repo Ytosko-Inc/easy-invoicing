@@ -1,3 +1,4 @@
+import { nameOf } from '../shared/defaults';
 import { addDays, at, long, ruleText, todayIn } from '../shared/dates';
 import { totals } from '../shared/money';
 import { buildPaper } from '../shared/paper';
@@ -54,7 +55,7 @@ async function prepare(t: Db, env: Env, v: InvoiceDb, s: Settings, x: { mode: Mo
   const snapshot: Snapshot = { org: { name: org?.name ?? '', unit: org?.unit ?? '', address: org?.address ?? { street: '', street2: '', city: '', state: '', zip: '', country: '' }, logo: org?.logo ?? null, currency: v.currency }, person, business: s.business, method };
   const due = v.paid_first ? null : x.due ?? addDays(x.day, content.terms);
   const paper = buildPaper({ ...snapshot, number: v.number ?? org?.nextNumber ?? '', status: v.paid_first ? 'paid' : 'unpaid', content, issued: x.day, due, paidFirst: v.paid_first, link: linkOf(env, v.code) });
-  const last = x.mode === 'rec' ? await lastRun(t, v.id) : null, [gap] = missing({ orgId: v.org_id, people, content, texts: v.texts, mode: x.mode, schedule: v.schedule, paper, myName: s.profile.name, last, runs: v.runs });
+  const last = x.mode === 'rec' ? await lastRun(t, v.id) : null, [gap] = missing({ orgId: v.org_id, people, content, texts: v.texts, mode: x.mode, schedule: v.schedule, paper, myName: nameOf(s), last, runs: v.runs });
   if (gap) throw new Oops(`${place[gap.step]}: ${gap.text}`, 422);
   if (v.paid_first && (x.mode === 'rec' || v.paid_first > s.today)) throw new Oops(`Invoice settings: ${x.mode === 'rec' ? 'A recurring invoice can not be paid already' : 'The date paid can not be in the future'}`, 422);
   if (fresh && org!.currency !== v.currency) throw new Oops(`Items: ${org!.name} uses ${org!.currency} now, but these prices are in ${v.currency}. Open its Items and confirm the prices.`, 422);
@@ -62,6 +63,7 @@ async function prepare(t: Db, env: Env, v: InvoiceDb, s: Settings, x: { mode: Mo
   if (mail) {
     if (everyone(people).length > most.people) throw new Oops(`Client: One email can go to at most ${most.people} people`, 422);
     if (!s.sending.domain) throw new Oops('Choose your sending domain in Settings, Sending', 422);
+    if (!s.business.reply) throw new Oops('Add your email for replies in Settings, Business', 422);
     if (!(await readSecret(env, t, 'server'))) throw new Oops('Add your Postmark server token in Settings, Sending', 422);
   }
   return { org: org!, people, content, snapshot, due, last, total: totals(content.lines, content.discount, content.tax).total, kind: firstMail(paper) as MailKind };

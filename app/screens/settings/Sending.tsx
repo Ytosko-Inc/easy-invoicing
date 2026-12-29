@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { nameOf } from '../../../shared/defaults';
 import type { KeyHints, Settings } from '../../../shared/types';
 import { api, refresh, useGet } from '../../api';
 import { art } from '../../ui/art';
@@ -16,7 +17,7 @@ export default function Sending({ s }: { s: Settings }) {
     <Section title="Sending address" text="Your emails come from this address. Replies go to the email for replies in Business.">
       <label>Part before @<input value={v.local} onChange={(e) => p.set({ local: e.target.value })} maxLength={64} autoComplete="off" autoCapitalize="none" spellCheck={false} /></label>
       <label>Domain<select value={v.domain} disabled={!domains.length} onChange={(e) => p.set({ domain: e.target.value })}>{!v.domain && <option value="">Choose a domain</option>}{v.domain && !domains.includes(v.domain) && <option value={v.domain}>{v.domain}{list.data ? ' (not verified)' : ''}</option>}{domains.map((d) => <option key={d}>{d}</option>)}</select></label>
-      <p className="mut c6">{why || (v.domain && !domains.includes(v.domain) ? `${v.domain} is not verified in Postmark, so no email can go out. Choose another domain.` : v.domain ? `Clients see ${s.profile.name || 'your name'} (${v.local}@${v.domain}).` : 'Choose the domain your emails come from.')}</p>
+      <p className="mut c6">{why || (v.domain && !domains.includes(v.domain) ? `${v.domain} is not verified in Postmark, so no email can go out. Choose another domain.` : v.domain ? `Clients see ${nameOf(s)} (${v.local}@${v.domain}).` : 'Choose the domain your emails come from.')}</p>
       <SaveRow changed={p.changed('domain', 'local')} onSave={() => p.save('domain', 'local')} />
     </Section>
     <Section title="Sending time" text="The usual time for new scheduled and recurring invoices. You can change it on each invoice." picture={art.time}>

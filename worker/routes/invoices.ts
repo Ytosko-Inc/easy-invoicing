@@ -1,5 +1,5 @@
 import { at, isDay } from '../../shared/dates';
-import { emptyContent } from '../../shared/defaults';
+import { emptyContent, nameOf } from '../../shared/defaults';
 import { sameMail } from '../../shared/mail/values';
 import { totals } from '../../shared/money';
 import { missing, nextSend } from '../../shared/ready';
@@ -33,7 +33,7 @@ async function onlyPerson(db: Db, org: string): Promise<People> { const p = awai
 /** What a new invoice starts with: the organization's terms, and the payment method and look of the last invoice. */
 async function startContent(db: Db, s: Settings, org: OrgDb | null): Promise<Content> {
   const last = await one<{ style: Content['style'] }>(db, `select content->>'style' as style from invoice.invoices order by created_at desc limit 1`);
-  return { ...emptyContent(s.profile.name, s.sending.local, org?.terms), style: last?.style === 'band' ? 'band' : 'line', methodId: await usualMethod(db, org?.id ?? null) };
+  return { ...emptyContent(nameOf(s), s.sending.local, org?.terms), style: last?.style === 'band' ? 'band' : 'line', methodId: await usualMethod(db, org?.id ?? null) };
 }
 /** The one on this organization's last invoice, else on the last invoice of all, else the oldest. Never a removed one. */
 const usualMethod = async (db: Db, org: string | null) => (await one<{ id: string }>(db, `select m.id from invoice.methods m left join lateral (select i.org_id = $1::uuid as same, i.created_at from invoice.invoices i where i.content->>'methodId' = m.id::text order by (i.org_id = $1::uuid) desc nulls last, i.created_at desc limit 1) u on true
@@ -90,7 +90,7 @@ async function save(c: Ctx) {
       [v.id, orgId, people, content, texts, mode, schedule, paidOn, currency, total, searchOf(v.number, org?.name ?? '', content), status, next, typeof b.updatedAt === 'string' && !Number.isNaN(Date.parse(b.updatedAt)) ? b.updatedAt : null]);
     if (!saved) throw new Oops('This invoice was changed in another tab or on another device', 409);
     if (waiting) {
-      const now = (await loadInvoice(t, c.env, { id: v.id }, s))!, [gap] = missing({ ...now, orgId, myName: s.profile.name, last, runs: v.runs });
+      const now = (await loadInvoice(t, c.env, { id: v.id }, s))!, [gap] = missing({ ...now, orgId, myName: nameOf(s), last, runs: v.runs });
       if (gap) throw new Oops(gap.text); await addEvent(t, v.id, 'Changed');
     }
     return { updatedAt: saved.updated_at, nextAt: next };

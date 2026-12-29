@@ -97,3 +97,8 @@ test('the API: a request without a body, wrong requests, and the owner\'s choice
   expect((await post('/api/jobs/none/again'))[0]).toBe(404); expect((await post(`/api/jobs/${crypto.randomUUID()}/again`))[0]).toBe(404);
   expect(await post(`/api/jobs/${a.jobId}/arrived`)).toMatchObject([200, { id }]); await post(`/api/jobs/${a.jobId}/again`); await run(); expect(w.sent).toHaveLength(1); expect(await (await app.request('/api/alerts', {}, w.env)).json()).toEqual([]);
 });
+test('without a name in Your profile the business details give it; without an email for replies nothing goes out', async () => {
+  const part = (p: string, v: object) => w.db.q('update invoice.settings set value = $2 where part = $1', [p, v]), business = { business: 'Sample Business', name: 'Robin Sample', reply: 'hello@example.com' }; await part('profile', {});
+  await send(await w.add({ content: { sender: { name: '', local: 'billing' } } })); await run(); expect(w.sent[0]).toMatchObject({ Subject: 'Invoice INVEXS2027001 from Robin Sample', From: '"Robin Sample" <billing@mail.example.com>' });
+  await part('business', { ...business, reply: '' }); await expect(send(await w.add())).rejects.toThrow('Add your email for replies'); await part('business', business); await part('profile', { name: 'Robin Sample' });
+});

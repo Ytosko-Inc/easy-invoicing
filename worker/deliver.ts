@@ -1,3 +1,4 @@
+import { nameOf } from '../shared/defaults';
 import { mailHtml, mailSubject, mailText, type MailData } from '../shared/mail/html';
 import { mailProblem, mailValues } from '../shared/mail/values';
 import { forClient } from '../shared/paper';
@@ -76,7 +77,7 @@ async function deliver(db: Db, env: Env, j: Claimed, until: number): Promise<num
 
 /** The whole message, from the invoice's own saved copy. Throws when it can't go out. */
 async function compose(db: Db, env: Env, j: Claimed, kind: MailKind, v: Invoice, s: Settings): Promise<{ message: Message; names: string }> {
-  const mail = kind === j.kind ? j.mail : v.texts[kind], paper = forClient(v.paper, v.overdueShown), values = mailValues({ paper, kind, myName: s.profile.name, amount: j.facts.amount });
+  const mail = kind === j.kind ? j.mail : v.texts[kind], paper = forClient(v.paper, v.overdueShown), values = mailValues({ paper, kind, myName: nameOf(s), amount: j.facts.amount });
   const wrong = mailProblem(mail, values); if (wrong) throw new Oops(wrong);
   const found = await peopleByIds(db, j.people), seen = new Set<string>();
   const pick = (ids: string[]) => ids.map((i) => found.find((p) => p.id === i)).filter((p): p is Person => { const e = p?.email.toLowerCase(); if (!e || seen.has(e)) return false; seen.add(e); return true; });
@@ -87,7 +88,7 @@ async function compose(db: Db, env: Env, j: Claimed, kind: MailKind, v: Invoice,
   return {
     names: to[0]!.name + (all > 1 ? ` and ${all - 1} more` : ''),
     message: {
-      from: address(from.name || s.profile.name || s.business.business, `${from.local || s.sending.local}@${s.sending.domain}`), to: list(to), cc: list(cc), bcc: list(bcc), replyTo: s.business.reply || paper.from.reply,
+      from: address(from.name || nameOf(s), `${from.local || s.sending.local}@${s.sending.domain}`), to: list(to), cc: list(cc), bcc: list(bcc), replyTo: s.business.reply || paper.from.reply,
       subject: mailSubject(mail, values), html: mailHtml(data), text: mailText(data), headers: { 'X-Invoice-Id': v.id }, metadata: { invoice: v.id, job: j.id },
     },
   };

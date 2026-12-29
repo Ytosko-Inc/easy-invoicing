@@ -1,3 +1,4 @@
+import { nameOf } from '../../shared/defaults';
 import { mailStop, payment, standing } from '../../shared/act';
 import { addDays, at, dayAfter, dayOf, isDay, nice, short } from '../../shared/dates';
 import { clean } from '../../shared/mail/clean';
@@ -146,7 +147,7 @@ const act = (db: Db, env: Env, id: string, action: keyof typeof actions, x: Ask,
     const now = (await loadInvoice(t, env, { id }, s))!, m = x.mail && x.mail !== 'own' ? x.mail : now.texts[mail.kind];
     const off = mailStop(s); if (off) throw new Oops(off);
     if (!now.people.to.length) throw new Oops(`${v.number} has nobody to email. Nobody is in To.`);
-    const problem = mailProblem(m, mailValues({ paper: forClient(now.paper, now.overdueShown), kind: mail.kind, myName: s.profile.name, amount: mail.amount }));
+    const problem = mailProblem(m, mailValues({ paper: forClient(now.paper, now.overdueShown), kind: mail.kind, myName: nameOf(s), amount: mail.amount }));
     if (problem) throw new Oops(problem);
     const { amount } = mail, added = await queueMail(t, { invoiceId: id, kind: mail.kind, key: mail.key, mail: m, people: now.people, facts: amount ? { amount } : {} });
     if (!added) return false; // two tabs in the same minute: one reminder is enough
