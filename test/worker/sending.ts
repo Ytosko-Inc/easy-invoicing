@@ -38,6 +38,7 @@ export async function world(now = '2027-01-31T04:00:00Z', own?: Db & { close(): 
     close: async () => { vi.useRealTimers(); vi.unstubAllGlobals(); await db.close(); },
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.startsWith('https://open.er-api.com/')) return new Response(null, { status: 503 });
     if (!w.postmarkUp) throw new TypeError('no network');
     if (url.endsWith('/server')) return Response.json({ Name: 'Test' });
     if (!url.startsWith('https://api.postmarkapp.com/email')) throw new Error(`Not allowed in a test: ${url}`);
