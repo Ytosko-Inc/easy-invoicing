@@ -86,7 +86,7 @@ function Paid() {
     return { ...v.paper, status: now.status === 'part' && v.overdueShown ? 'overdue' as const : now.status, received: now.received, paidOn: now.paidOn };
   }, [v, date, amount, fee, s.today]);
   const mail = useMail(kind, paper, kind === 'part' ? amount : undefined);
-  const off = badDate(date, s.today) ?? (typed === null || (!amount && v.left > 0) ? 'Write the amount you received.' : mail.on && mail.bad ? notReady : null);
+  const off = badDate(date, s.today) ?? (typed === null || (!amount && v.left > 0) ? 'Write the amount you received, for example 1,250.50.' : mail.on && mail.bad ? notReady : null);
   return <>
     <div className="f"><DateField label="Date paid" value={date} max={s.today} onChange={setDate} />
       <label className="c2">Amount received, in {v.currency}<input inputMode="decimal" autoComplete="off" maxLength={18} value={text} onChange={(e) => { setText(e.target.value); setFull(false); }} /></label><MethodField v={v} value={method} onChange={setMethod} /></div>
@@ -105,7 +105,7 @@ function Undo() {
 }
 function Refund() {
   const { v, s, busy, go } = useHere(), extra = v.received - v.total, [date, setDate] = useState(s.today), [text, setText] = useState(fromMinor(extra > 0 ? extra : v.received)), amount = toMinor(text), m = (n: number) => money(n, v.currency);
-  const off = badDate(date, s.today) ?? (!amount || amount > v.received ? `Write an amount up to ${m(v.received)}.` : null);
+  const off = badDate(date, s.today) ?? (!amount || amount > v.received ? `Write an amount up to ${m(v.received)}, for example 1,250.50.` : null);
   return <><div className="f"><DateField label="Date" value={date} max={s.today} onChange={setDate} /><label className="c4">Amount given back, in {v.currency}<input inputMode="decimal" autoComplete="off" maxLength={18} value={text} onChange={(e) => setText(e.target.value)} /></label></div>
     <p className="mut tell">{extra > 0 && `Your client paid ${m(extra)} too much. `}This only records it. You send the money back yourself. It is taken out of your income on this date{amount === v.received ? ', and the invoice is shown as Refunded' : ''}.</p>
     <Go busy={busy} off={off} onClick={() => go({ date, amount: amount!, received: v.received }, () => 'Refund recorded.')}>Record refund</Go></>;
