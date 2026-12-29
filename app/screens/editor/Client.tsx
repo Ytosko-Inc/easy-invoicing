@@ -54,7 +54,7 @@ export function ClientTab({ draft, s, next, why, onChange }: { draft: Draft; s: 
   const back = (k: Field) => requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>(`[data-f=${k}] input`)?.focus());
   // Two keys for the usual case: Enter for the same people, Enter for the next step.
   const quick = useRef<HTMLButtonElement>(null), on = useRef<HTMLButtonElement>(null), ready = !!list.data || !everyone(o.lastPeople).length;
-  useEffect(() => { if (!ready || used || !fine()) return; if (quick.current) quick.current.focus(); else back('to'); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!ready || !fine()) return; if (used) on.current?.focus(); else if (quick.current) quick.current.focus(); else back('to'); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
     <div className="cho">{o.logo ? <img className="lw" src={o.logo} alt={o.name} /> : <><OrgLogo org={o} size={58} /><b className="sg">{o.name}</b></>}{draft.kind !== 'fix' && <button type="button" className="btn sp" onClick={onChange}>Change</button>}</div>
     <h2 style={{ marginBottom: 14 }}>Who gets it?</h2>
