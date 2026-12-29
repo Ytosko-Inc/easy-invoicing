@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import { convert, newestRates, readRates, saveRates } from '../../worker/rates';
+import { newestRates, readRates, saveRates } from '../../worker/rates';
 import { testDb } from './db';
 
 let db: Awaited<ReturnType<typeof testDb>>;
@@ -28,7 +28,4 @@ test('strange numbers are refused', () => {
 });
 test('after a month without rates a big change is believed', async () => {
   await db.q('insert into invoice.rates values ($1,$2)', ['2026-11-01', { ...rates, BDT: 20 }]); answer(good); await saveRates(db, at('29T10:30')); expect((await newestRates(db))?.usd.BDT).toBe(125);
-});
-test('converts whole amounts; a missing rate gives null', () => {
-  expect([convert(100, 'USD', 'BDT', rates), convert(12_500, 'BDT', 'USD', rates), convert(333, 'GBP', 'EUR', rates), convert(-333, 'GBP', 'EUR', rates), convert(5, 'EUR', 'EUR', {}), convert(5, 'EUR', 'USD', { USD: 1 })]).toEqual([12_500, 100, 375, -375, 5, null]);
 });

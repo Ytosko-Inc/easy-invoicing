@@ -8,14 +8,9 @@ export type DayRates = { day: Day; usd: Rates };
 
 const names = Object.keys(currencies) as Currency[], DAY = 864e5;
 
+/** For `values (..., ${ratesOn('$3')}, ...)`: the rates of that day, or of the nearest day there is. */
+export const ratesOn = (day: string) => `(select usd from invoice.rates order by abs(day - ${day}::date), day desc limit 1)`;
 export const newestRates = (db: Db) => one<DayRates>(db, 'select day, usd from invoice.rates order by day desc limit 1');
-
-/** Null when a rate is missing. The Overview does the same in SQL. */
-export function convert(minor: number, from: Currency, to: Currency, rates: Rates): number | null {
-  if (from === to) return minor;
-  const a = rates[from], b = rates[to];
-  return a && b ? Math.sign(minor) * Math.round((Math.abs(minor) * b) / a) : null;
-}
 
 /** The rates we use, or null when the answer looks wrong: then the last good day stays. `last` is that day, if it is not too old to compare with. */
 export function readRates(x: unknown, last?: Rates | null): Rates | null {
