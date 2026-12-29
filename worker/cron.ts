@@ -26,9 +26,10 @@ export async function planned(db: Db, env: Env): Promise<void> {
     await db.tx(async (t) => {
       // Another run may have it, or the owner stopped it just now.
       const v = await one<InvoiceDb>(t, `select * from invoice.invoices where id = $1 and ${due('$2')} for no key update skip locked`, [id, now]); if (!v) return;
-      const zone = v.schedule?.zone ?? s.sending.zone;
-      if (v.status === 'recurring' && v.schedule?.rule) await repeat(t, env, v, v.schedule, s);
-      else await issue(t, env, v, s, { mode: 'now', day: v.content.issueDate ?? todayIn(zone) });
+      if (v.status === 'recurring' && v.schedule?.rule) return repeat(t, env, v, v.schedule, s);
+      // A run a few minutes after midnight still uses the planned day. Only one that is days late gets the day of today.
+      const zone = v.schedule?.zone ?? s.sending.zone, day = dayOf(v.next_at!, zone), today = todayIn(zone);
+      await issue(t, env, v, s, { mode: 'now', day: v.content.issueDate ?? (daysBetween(day, today) > 1 ? today : day) });
     });
   } catch (e) { await problem(db, id, now, e instanceof Oops ? e.message : 'Something went wrong in the app'); if (!(e instanceof Oops)) console.error('planned', id, e); }
 }
