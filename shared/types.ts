@@ -79,6 +79,8 @@ export type Invoice = {
   noEmail: boolean; bounced: string | null; payments: Payment[]; paper: PaperData;
 };
 export type InvoiceRow = Pick<Invoice, 'id' | 'number' | 'status' | 'currency' | 'total' | 'left' | 'issued' | 'due' | 'nextAt' | 'paused' | 'paidOn' | 'cancelledOn' | 'refundedOn' | 'overdueShown' | 'noEmail' | 'bounced' | 'received'> & { org: Pick<Org, 'id' | 'name' | 'unit' | 'logo'> | null };
+/** Enough to know what can be done with an invoice. */
+export type InvoiceLite = Pick<InvoiceRow, 'id' | 'number' | 'status' | 'received' | 'paused' | 'noEmail' | 'bounced'>;
 export type InvoiceEvent = { id: string; at: string; text: string };
 
 /** Everything needed to draw an invoice: preview, client's page, PDF and email. */
