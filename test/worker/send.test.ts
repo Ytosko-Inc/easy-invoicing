@@ -64,7 +64,8 @@ test('scheduled and recurring invoices wait without a number; send it now takes 
   const id = await w.add({ mode: 'later', schedule: once('2027-02-03') }), v = await send(id); await send(id); expect(v).toMatchObject({ status: 'scheduled', number: null, nextAt: '2027-02-03T04:00:00.000Z' }); expect(await w.events(id)).toEqual(['Scheduled for 3 February 2027, 10:00']);
   expect(await send(id, { mode: 'now' })).toMatchObject({ status: 'unpaid', number: 'INVEXS2027001', issued: '2027-01-31', nextAt: null, mode: 'now' }); expect(await w.jobs(id)).toHaveLength(1);
   const rec = await w.add({ mode: 'rec', schedule: every({ date: '2027-02-01' }) }); expect(await send(rec)).toMatchObject({ status: 'recurring', number: null, nextAt: '2027-02-28T04:00:00.000Z' });
-  await expect(send(rec, { mode: 'now' })).rejects.toThrow('repeats by itself'); expect(await w.jobs(rec)).toEqual([]);
+  
+  const both = await Promise.all([send(rec, { mode: 'now' }), send(rec, { mode: 'now' })]); expect(both[1]).toMatchObject({ status: 'unpaid', number: 'INVEXS2027002', issued: '2027-01-31', nextAt: null }); expect(await w.jobs(rec)).toHaveLength(1); expect((await w.events(rec)).at(-1)).toBe('It does not repeat any more');
 });
 test('the sent invoice, its PDF and later emails keep the old details', async () => {
   const id = await w.add(); await send(id); await run(); const before = (await loadInvoice(w.db, w.env, { id }))!.paper;

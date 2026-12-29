@@ -27,8 +27,9 @@ export async function sendInvoice(db: Db, env: Env, id: string, x: { correction?
     if (x.correction) return correct(t, env, v, s, x.correction, x.mode);
     if (v.number) return; // sent already
     if (mode === 'later' || mode === 'rec') return plan(t, env, v, s, mode);
-    if (v.status === 'recurring' && v.mode === 'rec') throw new Oops('This invoice repeats by itself. Stop it first, or make a copy and send that.', 409);
     await issue(t, env, v, s, { mode, day: v.content.issueDate ?? todayIn(s.sending.zone) });
+    // The owner chose this in the editor instead of repeating. The invoices it made before stay as they are.
+    if (v.status === 'recurring') await addEvent(t, v.id, 'It does not repeat any more');
   });
   return need(await loadInvoice(db, env, { id: row.id }, s), 'This invoice');
 }

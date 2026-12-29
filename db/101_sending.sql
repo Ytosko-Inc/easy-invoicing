@@ -15,6 +15,9 @@ alter table invoice.invoices add column if not exists problem text;
 alter table invoice.invoices add column if not exists problem_at timestamptz;
 alter table invoice.invoices add column if not exists problem_for timestamptz;
 
+-- The same line as in 105: a recurring invoice passes these texts on to the invoices it makes.
+alter table invoice.invoices add column if not exists first_texts jsonb;
+
 -- What the owner got an email about, so there is never a second one for the same thing.
 create table if not exists invoice.told (key text primary key, at timestamptz not null default now());
 create index if not exists events_missed on invoice.events (at) where key like 'missed:%';

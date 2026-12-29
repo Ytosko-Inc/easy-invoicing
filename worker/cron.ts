@@ -43,7 +43,7 @@ const some = 40, listed = (days: Day[]) => days.slice(0, some).map(long).join(',
 async function repeat(t: Db, env: Env, v: InvoiceDb, w: Schedule, s: Settings) {
   const rule = w.rule!, today = todayIn(w.zone), last = Date.parse(at(today, w.time, w.zone)) <= Date.now() ? today : addDays(today, -1), days = [dayOf(v.next_at!, w.zone)];
   for (let d = dayAfter(rule, days[0]!); d <= last && !(w.stop.kind === 'date' && d > w.stop.date); d = dayAfter(rule, d)) days.push(d);
-  const day = days.pop()!, id = (await one<{ id: string }>(t, `insert into invoice.invoices (code, org_id, people, content, texts, currency, total, plan_id, plan_day) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict (plan_id, plan_day) do nothing returning id`,
+  const day = days.pop()!, id = (await one<{ id: string }>(t, `insert into invoice.invoices (code, org_id, people, content, texts, currency, total, plan_id, plan_day, first_texts) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,(select first_texts from invoice.invoices where id = $8)) on conflict (plan_id, plan_day) do nothing returning id`,
     [newCode(), v.org_id, v.people, { ...v.content, issueDate: null }, v.texts, v.currency, v.total, v.id, day]))?.id;
   let runs = v.runs;
   if (id) {

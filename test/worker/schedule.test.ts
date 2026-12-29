@@ -25,8 +25,8 @@ test('day 31 uses the last day of short months and comes back, also in a leap ye
 });
 test('it copies its own content, texts and people, and later changes in Settings change nothing', async () => {
   const id = await begin({ cc: [w.cc], content: { po: 'PO-1', issueDate: '2026-12-01' }, texts: { sent: { ...defaultTexts.sent, subject: 'Mine {{number}} for {{month}}' } } }); await w.db.q(`insert into invoice.settings (part, value) values ('texts', $1)`, [{ sent: { ...defaultTexts.sent, subject: 'NEW' } }]);
-  await at('2027-01-31T04:00:00Z'); await at('2027-02-28T04:00:00Z'); expect(w.sent.map((m) => m.Subject)).toEqual(['Mine INVEXS2027001 for January', 'Mine INVEXS2027002 for February']); expect(w.sent[0]!.Cc).toContain('priya'); await w.db.q(`delete from invoice.settings where part = 'texts'`);
-  const v = await w.one('select * from invoice.invoices where plan_id = $1', [id]); expect(v.content).toMatchObject({ po: 'PO-1', issueDate: null, lines: [{ price: 85000 }] }); expect(await w.events(id)).toContain('INVEXS2027001 is on its way, for 31 January 2027');
+  await w.db.q('update invoice.invoices set first_texts = $2 where id = $1', [id, defaultTexts]); await at('2027-01-31T04:00:00Z'); await at('2027-02-28T04:00:00Z'); expect(w.sent.map((m) => m.Subject)).toEqual(['Mine INVEXS2027001 for January', 'Mine INVEXS2027002 for February']); expect(w.sent[0]!.Cc).toContain('priya'); await w.db.q(`delete from invoice.settings where part = 'texts'`);
+  const v = await w.one('select * from invoice.invoices where plan_id = $1', [id]); expect(v.content).toMatchObject({ po: 'PO-1', issueDate: null, lines: [{ price: 85000 }] }); expect(v.first_texts).toEqual(defaultTexts); expect(await w.events(id)).toContain('INVEXS2027001 is on its way, for 31 January 2027');
 });
 test('it stops after its count or its last day', async () => {
   const a = await begin({ schedule: every({ stop: { kind: 'count', count: 2 } }) }), b = await begin({ schedule: every({ stop: { kind: 'date', date: '2027-03-01' } }) }), c = await begin({ schedule: every({ date: '2027-01-21', rule: { kind: 'weeks', every: 2 }, stop: { kind: 'count', count: 1 } }) });
