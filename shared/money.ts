@@ -24,10 +24,11 @@ export function toMinor(text: string): number | null {
 export const fromMinor = (minor: number) => (minor % 100 ? (minor / 100).toFixed(2) : String(minor / 100));
 
 const round = (n: number) => Math.round(Number(n.toFixed(6)));
-/** What one line costs. With `up` it goes up to a whole number: 6.50 becomes 7.00. */
-export const lineTotal = (l: Pick<Line, 'qty' | 'price'>, up: boolean | undefined) => { const n = round(l.qty * l.price); return up ? Math.ceil(n / 100) * 100 : n; };
+export const lineTotal = (l: Pick<Line, 'qty' | 'price'>) => round(l.qty * l.price);
+/** Is the total more than the amounts, because each one was rounded up? */
+export const isRounded = (p: Pick<Content, 'lines' | 'roundUp'>) => !!p.roundUp && p.lines.some((l) => lineTotal(l) % 100);
 export function totals({ lines, discount, tax, roundUp }: { lines: Pick<Line, 'qty' | 'price'>[] } & Partial<Pick<Content, 'discount' | 'tax' | 'roundUp'>>) {
-  const subtotal = lines.reduce((a, l) => a + lineTotal(l, roundUp), 0);
+  const subtotal = lines.reduce((a, l) => a + (roundUp ? Math.ceil(lineTotal(l) / 100) * 100 : lineTotal(l)), 0);
   const off = discount ? Math.min(subtotal, discount.kind === 'percent' ? round((subtotal * discount.value) / 100) : discount.value) : 0;
   const taxed = tax ? round(((subtotal - off) * tax.percent) / 100) : 0;
   return { subtotal, discount: off, tax: taxed, total: subtotal - off + taxed };

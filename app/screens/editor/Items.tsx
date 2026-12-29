@@ -17,8 +17,8 @@ const move = (l: Row[], from: number, to: number) => { const n = [...l], [x] = n
 /** Goes to a box of one line, after it is on the screen. */
 type Want = { key: string; box: 'name' | 'price' | 'move' | `d${number}` } | null;
 
-const Line = memo(function Line({ l, i, last, up, currency, draft, orgId, want, search }: { l: Row; i: number; last: number; up: boolean; currency: Currency; draft: Draft; orgId: string; want: (w: Want) => void; search: () => void }) {
-  const [go, busy] = useBusy(), [kept, setKept] = useState(false), set = (x: Partial<Row>) => draft.line(l.key, x), name = l.name.trim() || `item ${i + 1}`, amount = money(lineTotal(l, up), currency), box = useRef<HTMLDivElement>(null), [held, setHeld] = useState(false);
+const Line = memo(function Line({ l, i, last, currency, draft, orgId, want, search }: { l: Row; i: number; last: number; currency: Currency; draft: Draft; orgId: string; want: (w: Want) => void; search: () => void }) {
+  const [go, busy] = useBusy(), [kept, setKept] = useState(false), set = (x: Partial<Row>) => draft.line(l.key, x), name = l.name.trim() || `item ${i + 1}`, amount = money(lineTotal(l), currency), box = useRef<HTMLDivElement>(null), [held, setHeld] = useState(false);
   const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); search(); } };
   const drag = (e: Pointer) => {
     if (e.button) return; e.preventDefault(); setHeld(true); const list = box.current!.parentElement!;
@@ -51,7 +51,7 @@ const Line = memo(function Line({ l, i, last, up, currency, draft, orgId, want, 
 const Dots = () => <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none">{[6, 12, 18].flatMap((y) => [9, 15].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.7" />))}</g></svg>;
 
 export function ItemsTab({ draft, s, currency, back, next }: { draft: Draft; s: State; currency: Currency; back: () => void; next: () => void }) {
-  const { lines } = s.edit.content, up = !!s.edit.content.roundUp, orgId = s.org!.id, all = useRef<HTMLDivElement>(null), [goal, want] = useState<Want>(null), n = s.org!.itemsCount;
+  const { lines } = s.edit.content, orgId = s.org!.id, all = useRef<HTMLDivElement>(null), [goal, want] = useState<Want>(null), n = s.org!.itemsCount;
   useEffect(() => { if (!goal) return; const e = all.current?.querySelector<HTMLInputElement>(`[data-row="${goal.key}"] [data-b="${goal.box}"]`); e?.focus({ preventScroll: true }); if (goal.box === 'price') e?.select(); e?.scrollIntoView({ block: 'nearest' }); want(null); }, [goal]);
   const [search] = useState(() => () => all.current?.querySelector<HTMLInputElement>('.addbar .srch input')?.focus());
   useEffect(() => { if (lines.length === 1 && empty(lines[0]!) && fine()) search(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,14 +62,14 @@ export function ItemsTab({ draft, s, currency, back, next }: { draft: Draft; s: 
   const onStep = (t: Item, by: 1 | -1) => { const l = draft.now().edit.content.lines.find((x) => same(x, t)); if (!l) return; const qty = Math.round((l.qty + by) * 1000) / 1000; if (qty <= 0) draft.lines((x) => x.filter((r) => r !== l)); else draft.line(l.key, { qty }); };
   return <div ref={all} className="items">
     {s.priced && <div className="need row"><span>These prices were in {currencies[s.priced].name}. Now they are in {currencies[currency].name}, and nothing was converted. Check them.</span><button type="button" className="btn sp" onClick={() => void draft.checked().catch(oops)}>They are right</button></div>}
-    <div className="led"><div className="hd" aria-hidden="true"><span>Item</span><span>Qty</span><span>Price</span><span className="r">Amount</span></div>{lines.map((l, i) => <Line key={l.key} l={l} i={i} last={lines.length - 1} up={up} currency={currency} draft={draft} orgId={orgId} want={want} search={search} />)}</div>
+    <div className="led"><div className="hd" aria-hidden="true"><span>Item</span><span>Qty</span><span>Price</span><span className="r">Amount</span></div>{lines.map((l, i) => <Line key={l.key} l={l} i={i} last={lines.length - 1} currency={currency} draft={draft} orgId={orgId} want={want} search={search} />)}</div>
     <div className="addbar">
       <ItemPicker orgId={orgId} currency={currency} placeholder={n ? `Add an item: search ${n.toLocaleString('en-US')} saved, or type a new one` : 'Add an item: type its name'} onPick={pick} onStep={onStep} onInvoice={(t) => lines.find((l) => same(l, t))?.qty ?? 0}
         onNew={(name) => { const r = newRow({ name: name.slice(0, 200) }); if (put(r)) want({ key: r.key, box: name ? 'price' : 'name' }); }} />
       <Sums draft={draft} s={s} currency={currency} />
     </div>
     <div className="row steps"><button type="button" className="btn" onClick={back}>Back</button>
-      <label className="ck sp"><input type="checkbox" checked={up} onChange={(e) => draft.content({ roundUp: e.target.checked || undefined })} />Round each amount up, so {money(650, currency)} counts as {money(700, currency, 0)}</label><button type="button" className="btn p sp" onClick={next}>Next: mail</button></div>
+      <label className="ck sp"><input type="checkbox" checked={!!s.edit.content.roundUp} onChange={(e) => draft.content({ roundUp: e.target.checked || undefined })} />Round up in the total, so {money(650, currency)} counts as {money(700, currency, 0)}</label><button type="button" className="btn p sp" onClick={next}>Next: mail</button></div>
   </div>;
 }
 

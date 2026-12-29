@@ -26,7 +26,7 @@ export type Discount = { kind: 'percent' | 'amount'; value: number };
 export type Tax = { name: string; percent: number };
 export type Content = {
   lines: Line[]; discount: Discount | null; tax: Tax | null;
-  /** Every amount goes up to a whole number before it is added: 6.50 counts as 7. */
+  /** The total counts every amount as the next whole number, 6.50 as 7. The amounts themselves stay as they are. */
   roundUp?: boolean;
   style: 'line' | 'band'; methodId: string | null; po: string; note: string;
   terms: number; issueDate: Day | null;

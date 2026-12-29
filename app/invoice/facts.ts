@@ -1,5 +1,5 @@
 import { long, nice } from '../../shared/dates';
-import { currencies, lineTotal, money, totals } from '../../shared/money';
+import { currencies, isRounded, money, totals } from '../../shared/money';
 import { statusName } from '../../shared/status';
 import type { Address, PaperData } from '../../shared/types';
 
@@ -28,7 +28,7 @@ export function facts(p: PaperData) {
     band: paid ? `${m(s.total)} received on ${long(p.paidOn)}` : st === 'refunded' ? `Refunded on ${long(p.refundedOn)}` : st === 'cancelled' ? 'Nothing to pay'
       : part ? `${m(p.received)} received, ${m(left)} ${p.due ? `${by} ${long(p.due)}` : 'left'}` : `${m(s.total)} ${p.due ? `${by} ${long(p.due)}` : 'due'}`,
     /** The rows above the big number, and the big number itself. */
-    sums, rounded: !!p.roundUp && p.lines.some((l) => lineTotal(l, true) !== lineTotal(l, false)), total: [paid ? 'Paid' : part ? 'Left to pay' : closed ? 'Total' : 'Total due', m(part ? left : s.total)] as [string, string],
+    sums, rounded: isRounded(p), total: [paid ? 'Paid' : part ? 'Left to pay' : closed ? 'Total' : 'Total due', m(part ? left : s.total)] as [string, string],
     // Nobody should pay a cancelled or refunded invoice, so its bank details are gone.
     payTitle: paid || st === 'refunded' ? 'Paid with' : st === 'cancelled' ? 'Nothing to pay' : 'How to pay', payName: st === 'cancelled' ? '' : method?.name ?? '',
     pay: (paid ? [['Date', nice(p.paidOn)]] : closed ? [] : pay).filter((x) => x[1]) as [string, string][], open: !paid && !closed,

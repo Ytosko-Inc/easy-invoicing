@@ -71,11 +71,11 @@ function Pages({ paper: p, layout }: { paper: PaperData; layout: Layout | null }
     {band && <div className="band" style={{ background: f.color }}><b>{f.name}</b><span className={f.band.length > 62 ? 'long' : ''}>{f.band}</span></div>}
     {i === 0 && <Top p={p} f={f} many={many} />}
     {(s.to > s.from || (!many && i === 0)) && <table><thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>
-      {p.lines.slice(s.from, s.to).map((l, j) => { const d = l.details.filter((x) => x.trim()); return <tr key={j}><td><b>{l.name || '\u00a0'}</b>{d.length > 0 && <ul>{d.map((x, n) => <li key={n}>{x}</li>)}</ul>}</td><td>{l.qty.toLocaleString('en-US', { maximumFractionDigits: 4 })}</td><td>{money(l.price, p.currency)}</td><td>{money(lineTotal(l, p.roundUp), p.currency)}</td></tr>; })}
+      {p.lines.slice(s.from, s.to).map((l, j) => { const d = l.details.filter((x) => x.trim()); return <tr key={j}><td><b>{l.name || '\u00a0'}</b>{d.length > 0 && <ul>{d.map((x, n) => <li key={n}>{x}</li>)}</ul>}</td><td>{l.qty.toLocaleString('en-US', { maximumFractionDigits: 4 })}</td><td>{money(l.price, p.currency)}</td><td>{money(lineTotal(l), p.currency)}</td></tr>; })}
     </tbody></table>}
     {s.end && <div className="end">
       <section><h3>{f.payTitle}</h3>{f.payName && <div className="py">{f.payName}</div>}<dl>{f.pay.map(([k, v]) => <Row key={k} k={k} v={v} />)}{p.number && <Row k="Reference" v={p.number} strong />}</dl></section>
-      <div className="sum">{f.sums.map(([k, v]) => <div key={k}><span>{k}</span><span>{v}</span></div>)}<div className="t" style={{ fontSize: f.total[1].length > 16 ? 17 : f.total[1].length > 12 ? 19 : 22 }}><span>{f.total[0]}</span><span>{f.total[1]}</span></div>{f.rounded && <p>Each amount is rounded up to a whole number.</p>}</div>
+      <div className="sum">{f.sums.map(([k, v]) => <div key={k}><span>{k}</span><span>{v}</span></div>)}<div className="t" style={{ fontSize: f.total[1].length > 16 ? 17 : f.total[1].length > 12 ? 19 : 22 }}><span>{f.total[0]}</span><span>{f.total[1]}</span></div>{f.rounded && <p>The total counts each amount rounded up.</p>}</div>
     </div>}
     {s.note && p.note.trim() && <div className="note">{s.note[0] === 0 && <b>Note</b>}<p>{note(s.note)}</p></div>}
     {i === sheets.length - 1 && <footer className={many ? 'up' : ''}><Qr text={p.link} /><div><b>View or download this invoice online</b><br />Scan the code, or use the link in your email.</div><div className="ty"><b>{brand.thanks}</b><br />{brand.website.replace(/^https?:\/\/(www\.)?/, 'www.')}</div></footer>}
