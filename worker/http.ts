@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import type { Db } from './db';
 import type { Env } from './env';
 
-export type App = { Bindings: Env; Variables: { db: Db } };
+export type App = { Bindings: Env; Variables: { db: Db; /** The owner's sign-in email. */ email: string } };
 export type Ctx = Context<App>;
 export const routes = () => new Hono<App>();
 
