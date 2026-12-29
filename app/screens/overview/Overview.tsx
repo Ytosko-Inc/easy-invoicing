@@ -67,7 +67,7 @@ function Charts({ d, label, show, onShow }: { d: Data; label: string; show: stri
 
 function Invoices({ d, onClear }: { d: Data; onClear: () => void }) {
   return <section aria-labelledby="ovl"><div className="hd2"><h2 id="ovl">{d.show ? `${looks[d.show].name}: ${d.count.toLocaleString('en-US')} invoice${d.count === 1 ? '' : 's'}` : 'Latest invoices'}</h2>
-    <div className="row">{d.show && <button type="button" className="lnk" onClick={onClear}>Clear</button>}<Link className="lnk" to={`/invoices${qs({ status: d.show })}`}>See all in Invoices</Link></div></div>
+    <div className="row">{d.show && <button type="button" className="lnk" onClick={onClear}>Clear</button>}<Link className="lnk" to={`/invoices${qs({ status: d.show === 'unpaid' ? 'unpaid,part' : d.show })}`}>See all in Invoices</Link></div></div>
     {d.rows.length ? <ul className="ovl">{d.rows.map((v) => <Row key={v.id} v={v} today={d.today} />)}</ul> : <p className="mut nothing">No invoices in this period.</p>}</section>;
 }
 const Row = ({ v, today }: { v: OverviewRow; today: Day }) => <li><Link to={`/invoices/${v.number}`}><span className="who"><OrgLogo org={v.org} /><span><b>{v.org?.name}</b><small>{v.number}</small></span></span><StatusLine v={v} today={today} /><span className="amt">{money(v.total, v.currency)}</span></Link></li>;

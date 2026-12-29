@@ -16,7 +16,7 @@ const MOST = 5000;
 /** The filters from the address as SQL, and how many invoices each status has with the other filters. `$1` is today. */
 async function filters(c: Ctx) {
   const db = c.get('db'), { today } = await loadSettings(db), { q } = pageOf(c), params: unknown[] = [today], add = (v: unknown) => `$${params.push(v)}`;
-  const get = (k: string) => c.req.query(k) ?? '', status = statuses.find((s) => s === get('status')), org = get('org'), person = get('person'), from = get('from'), to = get('to'), words = wordsOf(q);
+  const get = (k: string) => c.req.query(k) ?? '', status = statuses.filter((s) => get('status').split(',').includes(s)), org = get('org'), person = get('person'), from = get('from'), to = get('to'), words = wordsOf(q);
   const base: string[] = [];
   if (org) base.push(isId(org) ? `i.org_id = ${add(org)}` : 'false');
   if (person) { const p = isId(person) && add(person); base.push(p ? `(i.people->'to' ? ${p} or i.people->'cc' ? ${p} or i.people->'bcc' ? ${p})` : 'false'); }
@@ -32,8 +32,8 @@ async function filters(c: Ctx) {
   let where = look('~', atStart), found = await count(where);
   if (words.length && !found.length) { where = look('like', anywhere); found = await count(where); }
   const counts = Object.fromEntries(statuses.map((s) => [s, found.find((x) => x.status === s)?.n ?? 0])) as Record<Status, number>;
-  if (status) where += ` and ${shown} = ${add(status)}`;
-  return { db, params, counts, where, total: status ? counts[status] : Object.values(counts).reduce((a, n) => a + n, 0) };
+  if (status.length) where += ` and ${shown} in (select jsonb_array_elements_text(${add(status)}::jsonb))`;
+  return { db, params, counts, where, total: (status.length ? status : statuses).reduce((a, s) => a + counts[s], 0) };
 }
 /** Drafts and waiting ones first, then newest. */
 const order = '(i.number is not null), i.issued_on desc nulls first, i.created_at desc, i.id';

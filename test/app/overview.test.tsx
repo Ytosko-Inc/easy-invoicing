@@ -27,7 +27,7 @@ test('the bars: arrow keys read each one, Esc hides it, and a table has every ex
 });
 test('a choice goes into the address, asks again, and can be taken back', async () => {
   open(); await userEvent.click(await screen.findByRole('button', { name: /Not paid yet/ })); expect(where()).toBe('?show=unpaid'); await waitFor(() => expect(last()).toContain('show=unpaid'));
-  expect(await screen.findByText('Not paid yet: 0 invoices')).toBeTruthy(); expect(screen.getByRole('link', { name: 'See all in Invoices' }).getAttribute('href')).toBe('/invoices?status=unpaid');
+  expect(await screen.findByText('Not paid yet: 0 invoices')).toBeTruthy(); expect(screen.getByRole('link', { name: 'See all in Invoices' }).getAttribute('href')).toBe('/invoices?status=unpaid%2Cpart');
   await userEvent.click(screen.getByRole('button', { name: /Not paid yet/ })); expect(where()).toBe('');
 });
 test('the currency is remembered, and the address wins over it', async () => {

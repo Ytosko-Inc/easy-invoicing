@@ -16,7 +16,7 @@
 - **HTML emails** for a new invoice, a reminder, a part payment, a full payment and a cancellation. Write them as text or HTML, or let Gemini write a first version (optional).
 - **Real payments.** Part payments, bank fees, refunds, undo, and "correct and send again" under the same number.
 - **Long lists.** Clients with thousands of saved items and people. Search in any word order, import from CSV.
-- **Income** by day, week or month, in dollars, euros, pounds, taka and rupees, using the exchange rate of the day the money came.
+- **Income** by day, week or month, in dollars, euros, pounds, taka and rupees, using the exchange rate of the day the money came ([Rates By Exchange Rate API](https://www.exchangerate-api.com)).
 - **A private page for each invoice.** Your client opens it from the email, without an account.
 
 What it does not do: take card payments, work for a team (there is one sign-in, yours), or keep your full accounts.

@@ -22,6 +22,7 @@ export default function Organizations() {
     <div className="top"><h1>Organizations</h1><Link className="btn p" to="/organizations/new">{ic.plus}Add organization</Link></div>
     <div className="find two2"><SearchBox placeholder={`Search ${all.current}organizations by name or unit code`} />
       <select className="btn" aria-label="Sort by" value={sort || 'recent'} onChange={(e) => a.set({ sort: e.target.value === 'recent' ? '' : e.target.value, page: 1 })}><option value="recent">Used recently</option><option value="name">Name, A to Z</option><option value="owes">Owes the most</option></select></div>
+    {sort === 'owes' && <p className="mut" style={{ margin: '-12px 0 18px' }}>Compared in dollars. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>}
     <Wait of={list}>{d && (d.total
       ? <div className={list.isPlaceholderData ? 'load' : ''}><div className="og">{d.rows.map((o) => <Card key={o.id} o={o} q={q} />)}</div><Pager {...d} onPage={(page) => a.set({ page }, true)} /></div>
       : q ? <Empty title={`No organizations match "${q}"`}>Check the spelling, or search by another word.</Empty> : <Empty title="No organizations yet">Add the clients you send invoices to.</Empty>)}</Wait>

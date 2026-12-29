@@ -8,12 +8,13 @@ import type { Env } from './env';
 import { Oops } from './http';
 import { loadSettings, newCode, type InvoiceDb } from './load';
 import { addEvent, lockInvoice } from './queue';
+import { saveRates } from './rates';
 import { issue } from './send';
 
 /** Runs every 5 minutes: sends what is due. Only a few each time, to stay inside the free plan; the rest follows with the next run. */
 export async function runDue(db: Db, env: Env): Promise<void> {
   // A problem in one step never stops the others.
-  for (const step of [recover, planned, (d: Db, e: Env) => work(d, e, { most: 4, wait: true }), tellOwner]) try { await step(db, env); } catch (e) { console.error('run', e); }
+  for (const step of [(d: Db) => saveRates(d), recover, planned, (d: Db, e: Env) => work(d, e, { most: 4, wait: true }), tellOwner]) try { await step(db, env); } catch (e) { console.error('run', e); }
 }
 
 const due = (now: string) => `status in ('scheduled','recurring') and not paused and next_at <= ${now} and (problem is null or problem_for <> updated_at or problem_at <= ${now}::timestamptz - interval '15 minutes')`;
