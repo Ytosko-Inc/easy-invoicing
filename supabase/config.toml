@@ -1,0 +1,33 @@
+# Local development only: the database and sign-in. Nothing here is used by the live app.
+project_id = "easy-invoicing"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:5170"
+enable_signup = false
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[realtime]
+enabled = false
+[studio]
+enabled = false
+[inbucket]
+enabled = false
+[storage]
+enabled = false
+[edge_runtime]
+enabled = false
+[analytics]
+enabled = false

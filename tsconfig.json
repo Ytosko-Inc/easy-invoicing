@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2024", "lib": ["ES2024", "DOM", "DOM.Iterable"], "module": "ESNext", "moduleResolution": "Bundler", "jsx": "react-jsx",
+    "types": ["@cloudflare/workers-types", "vite/client", "node"], "strict": true, "noUncheckedIndexedAccess": true, "noUnusedLocals": true, "noUnusedParameters": true,
+    "skipLibCheck": true, "noEmit": true, "isolatedModules": true, "verbatimModuleSyntax": true, "resolveJsonModule": true
+  },
+  "include": ["app", "worker", "shared", "test", "brand.ts", "vite.config.ts", "vitest.config.ts"]
+}

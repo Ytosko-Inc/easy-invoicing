@@ -1,0 +1,7 @@
+# Copy to .dev.vars. These work with the local Supabase started by `npm run db:setup`.
+SUPABASE_URL="http://127.0.0.1:54321"
+SUPABASE_KEY="filled in by npm run db:setup"
+OWNER_EMAIL="owner@example.com"
+APP_URL="http://localhost:5170"
+ENCRYPTION_KEY="AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+WEBHOOK_SECRET="local-only"

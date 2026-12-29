@@ -10,3 +10,19 @@ dist/
 .impeccable/
 *.log
 .DS_Store
+
+.dev.vars*
+!.dev.vars.example
+.cloudflare/
+deploy.json
+*.local
+
+# working papers, kept on the author's computer
+docs/superpowers/
+docs/logos/
+docs/mockup.*
+docs/index.html
+docs/build_*.py
+docs/invoice-designs.*
+docs/banks.txt
+.t.mjs

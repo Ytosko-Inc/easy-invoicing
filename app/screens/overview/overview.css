@@ -1,0 +1,21 @@
+/* only what the shared styles don't have */
+.ovp{justify-content:flex-end}.two-days{flex-wrap:nowrap}
+.wheel{container-type:inline-size}.wheel .big{font-size:min(46px,calc(100cqi / var(--n) * 1.6))}.lgd b{font-size:min(17px,calc((100cqi - 150px) / var(--n) * 1.6))}
+.wheel svg.w{max-width:100%}.wheel.on .sl{opacity:.4}.wheel.on .sl.s{opacity:1}.lgd button{min-height:44px}.wheel.on .lgd button:not([aria-pressed=true]) i{opacity:.4}
+.bar .hd2{margin:0}.low section>h2{margin-bottom:3px}.low .hd2 .row{gap:18px}
+.chart{outline-offset:3px;touch-action:pan-y}.gl.zero{border-color:var(--line2)}.chart .nil{position:absolute;inset:0 0 30px;display:grid;place-content:center;text-align:center}
+.bs i{position:absolute;width:78%;min-height:2px}.bs i.neg{border-radius:0 0 5px 5px;transform-origin:top}.bs .on i{background:var(--bh)}
+.tip{position:absolute;margin-bottom:8px;background:var(--ink);color:#fff;font-size:13px;border-radius:8px;padding:6px 11px;white-space:nowrap;z-index:2;pointer-events:none}.tip b{margin-right:4px}
+.est{margin-top:18px}.est a{color:inherit;text-underline-offset:3px}
+.ovl .amt{text-align:right}.ovl a{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(200px,1fr) 170px;gap:12px;align-items:center;padding:13px 12px 13px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.ovl li:first-child a{border-top:0}.ovl a:hover,.nx a:hover{background:#F6F9FC}.ovl .who>span:last-child{min-width:0;overflow-wrap:anywhere}
+.nx li{padding:0}.nx a{display:flex;gap:14px;align-items:center;flex:1;min-width:0;padding:15px 0;color:inherit;text-decoration:none}.nx .tx{min-width:0;overflow-wrap:anywhere;flex:1}.nx .tx .mut{display:block}.low .nothing{padding:30px 4px}
+.fix{border:1px solid #F0C9A0;background:#FFF9F1;border-radius:14px;padding:16px 20px;margin-bottom:26px}.fix h2{font-size:16px}.fix li{padding:5px 0}.fix li a{font:500 15px SG;color:inherit;text-underline-offset:3px;margin-right:6px}
+.start{max-width:860px}.start ol{list-style:none;padding:0;margin:22px 0;border-top:1px solid var(--line)}.start li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:18px 4px;border-bottom:1px solid var(--line)}.start li i{width:34px;height:34px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font:600 15px SG}.start .ok i{background:var(--ok);border-color:var(--ok);color:#fff}.start i svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.6}.start .done{color:var(--ok);font-weight:600}
+/* a narrow list: the status goes under the name */
+.ovl{container-type:inline-size}.ovl .who b,.nx .tx>b{font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@container(max-width:640px){.ovl a{grid-template-columns:minmax(0,1fr) auto;padding-left:0}.ovl .stt{grid-column:1/-1;grid-row:2;padding-left:53px;white-space:normal}.ovl .amt{grid-column:2;grid-row:1}}
+@media(max-width:760px){
+  .ovp{justify-content:flex-start;width:100%}.ovp .seg{width:100%}.ovp .seg button{flex:1;min-height:40px;padding-inline:8px}.ovp select{flex:1}.two-days{width:100%}.two-days input{flex:1;min-width:0;padding-inline:8px}
+  .low .hd2{flex-wrap:wrap;gap:6px 18px}.low .lnk{min-height:40px;display:inline-flex;align-items:center}
+  .start li{grid-template-columns:auto minmax(0,1fr)}.start li>:last-child{grid-column:2;justify-self:start}
+}

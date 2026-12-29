@@ -1,0 +1,4 @@
+.pw{position:relative}.pw input{padding-right:64px}.pw button{position:absolute;right:1px;bottom:1px;height:43px;padding:0 14px;border:0;border-radius:0 9px 9px 0;background:none;color:var(--skyd);font-weight:600;font-size:14px}.pw button:hover{text-decoration:underline;text-underline-offset:3px}
+.login{overflow:auto}.login form{padding-block:40px}
+@media(max-width:1280px){.login{grid-template-columns:480px 1fr}.login form{padding-inline:56px}}
+@media(max-width:760px){.login{grid-template-columns:1fr}.login form{padding-inline:24px;width:100%;max-width:440px;margin:0 auto}.login form img{height:34px;margin-bottom:40px}.login form h1{font-size:28px}}
