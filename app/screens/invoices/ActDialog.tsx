@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import { Link } from 'react-router';
 import { nameOf } from '../../../shared/defaults';
 import { mailStop, payment, standing } from '../../../shared/act';
-import { addDays, dayAfter, dayOf, isDay, moment, monthName, nice, todayIn } from '../../../shared/dates';
+import { addDays, dayAfter, dayOf, isDay, moment, monthName, nice, short, todayIn } from '../../../shared/dates';
 import { mailProblem, mailValues, sameMail } from '../../../shared/mail/values';
 import { fromMinor, money, toMinor } from '../../../shared/money';
 import { forClient } from '../../../shared/paper';
@@ -40,13 +40,14 @@ export function ActDialog({ action, rows, left, onClose, onDone }: { action: Act
   });
   const Form = forms[action]!, note = left > 0 && <p className="mut note">{left.toLocaleString('en-US')} of the {(left + rows.length).toLocaleString('en-US')} chosen can't do this and will be left alone.</p>;
   return <Dialog wide={!many && (action === 'paid' || action === 'cancel' || action === 'remind')} title={titles[action]!(many ? plural(rows.length) : rows[0]!.number ?? 'this invoice')} onClose={close}>
-    {many ? s && <div className="ask">{note}<Many action={action} rows={rows} s={s} busy={busy} step={step} go={go} /></div>
-      : <Wait of={one}>{v && s && <Here value={{ v, s, busy, go, setEdited }}><div className="ask">{note}<Form /></div></Here>}</Wait>}
+    {/* The box has its full width while it loads. */}
+    <div className="ask">{many ? s && <>{note}<Many action={action} rows={rows} s={s} busy={busy} step={step} go={go} /></>
+      : <Wait of={one}>{v && s && <Here value={{ v, s, busy, go, setEdited }}>{note}<Form /></Here>}</Wait>}</div>
   </Dialog>;
 }
 
-const Go = ({ children, red, off, onClick, busy, step }: { children: ReactNode; red?: boolean; off?: string | null | false; onClick: () => void; busy: boolean; step?: string }) =>
-  <><button type="button" className={`btn w go ${red ? 'd' : 'p'}`} disabled={busy || !!off} onClick={onClick}>{busy ? step ?? 'Working...' : children}</button>{off && !busy && <p className="mut why" role="status">{off}</p>}</>;
+const Go = ({ children, red, second, off, onClick, busy, step }: { children: ReactNode; red?: boolean; second?: boolean; off?: string | null | false; onClick: () => void; busy: boolean; step?: string }) =>
+  <><button type="button" className={`btn w go ${red ? 'd' : second ? '' : 'p'}`} disabled={busy || !!off} onClick={onClick}>{busy ? step ?? 'Working...' : children}</button>{off && !busy && <p className="mut why" role="status">{off}</p>}</>;
 const DateField = ({ label, value, onChange, max }: { label: string; value: Day; onChange: (d: Day) => void; max: Day }) => <label className="c2">{label}<input type="date" value={value} max={max} min="2000-01-01" onChange={(e) => onChange(e.target.value)} /></label>;
 const badDate = (d: Day, today: Day) => (!isDay(d) || d > today || d < '2000-01-01' ? 'Choose a date that is not in the future.' : null);
 function MethodField({ value, onChange, v }: { value: string; onChange: (id: string) => void; v?: Invoice }) {
@@ -133,14 +134,16 @@ function Again() {
 function Now() {
   const { v, busy, go } = useHere(); return <><Recipients v={v} /><p className="tell">It goes out now{v.nextAt && `, not on ${nice(dayOf(v.nextAt, v.schedule!.zone))}`}.</p><Go busy={busy} onClick={() => go({}, (a) => `${a.invoice?.number ?? 'The invoice'} is on its way.`)}>Send now</Go></>;
 }
-/** Two answers, because "now" can mean the next one early, or one more before it. */
+/** Two answers, because "now" can mean the invoice of this month, or the next one early. The likely one comes first. */
 function Early() {
   const { v, s, busy, go } = useHere(), p = v.schedule, day = v.nextAt && p ? dayOf(v.nextAt, p.zone) : null; if (!day || !p?.rule) return <p>Nothing more goes out for this invoice.</p>;
-  const runs = (v as InvoiceToEdit).runs + 1, now = todayIn(p.zone), { subject, body } = v.texts.sent, after = (last: Day) => { const d = nextSend(p, { last, runs }); return d ? `The next one goes out on ${nice(d)}.` : 'It is the last one.'; };
+  const { runs, lastRun } = v as InvoiceToEdit, now = todayIn(p.zone), { subject, body } = v.texts.sent, after = (last: Day) => { const d = nextSend(p, { last, runs: runs + 1 }); return d ? `The next one goes out on ${nice(d)}` : 'It is the last one'; };
   const send = (extra: boolean) => go({ day, extra }, (a) => `The invoice is on its way. ${a.invoice?.nextAt ? `The next one goes out ${nice(dayOf(a.invoice.nextAt, p.zone))}.` : 'It was the last one.'}`);
-  return <><Recipients v={v} /><p className="tell">It goes out now, dated today.</p>
-    {day > now && <><Go busy={busy} off={mailStop(s)} onClick={() => send(true)}>Send one now, and keep {nice(day)}</Go><p className="mut tell">{after(addDays(day, -1))}</p></>}
-    <Go busy={busy} off={mailStop(s)} onClick={() => send(false)}>Send the one for {nice(day)} now</Go><p className="mut tell">Nothing goes out on {nice(day)}. {after(day)}{monthName(now) !== monthName(day) && `${subject}${body}`.includes('{{month}}') && ` Your email names the month: it will say ${monthName(now)}, not ${monthName(day)}.`}</p></>;
+  // Nothing went out this month and nothing is planned for it any more, so this month's invoice is the one that is missing.
+  const month = p.rule.kind === 'month', missed = month && day.slice(0, 7) > now.slice(0, 7) && (!lastRun || lastRun.slice(0, 7) < now.slice(0, 7));
+  const more = day > now && <div key="more"><Go second={!missed} busy={busy} off={mailStop(s)} onClick={() => send(true)}>{missed ? `Send ${monthName(now)}'s invoice now` : 'Send an extra invoice now'}</Go><p className="mut tell">Dated {nice(now)}. {after(addDays(day, -1))}, as planned.</p></div>;
+  const early = <div key="early"><Go second={missed} busy={busy} off={mailStop(s)} onClick={() => send(false)}>{day <= now ? "Send today's invoice now" : month ? `Send ${monthName(day)}'s invoice early` : `Send the invoice of ${short(day)} early`}</Go><p className="mut tell">Dated {nice(now)}. {day > now && `Nothing goes out on ${nice(day)}. `}{after(day)}.{monthName(now) !== monthName(day) && `${subject}${body}`.includes('{{month}}') && ` Your email names the month: it will say ${monthName(now)}, not ${monthName(day)}.`}</p></div>;
+  return <><Recipients v={v} />{missed ? [more, early] : [early, more]}</>;
 }
 function Skip() {
   const { v, busy, go } = useHere(), p = v.schedule, day = v.nextAt && p ? dayOf(v.nextAt, p.zone) : null; if (!day || !p?.rule) return <p>Nothing more goes out for this invoice.</p>;

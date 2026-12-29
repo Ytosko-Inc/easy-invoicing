@@ -7,6 +7,7 @@ import { queries } from '../../app/api';
 import InvoicePage from '../../app/screens/invoices/InvoicePage';
 import Invoices from '../../app/screens/invoices/Invoices';
 import { defaultBusiness, defaultProfile, defaultSending, defaultSignature, emptyContent } from '../../shared/defaults';
+import { monthName, todayIn } from '../../shared/dates';
 import { defaultTexts } from '../../shared/mail/texts';
 import type { Invoice, InvoiceRow, Status } from '../../shared/types';
 import { paper } from './paper';
@@ -70,8 +71,14 @@ test('the list: choose a page, then all of them, and only what fits can be press
   await userEvent.click(screen.getByRole('checkbox', { name: 'Select B' })); expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true); await userEvent.click(screen.getByRole('button', { name: /^Unpaid/ })); expect(router.state.location.search).toBe('?status=unpaid'); await waitFor(() => expect(screen.queryByText('1 selected')).toBeNull());
 });
 test('recurring: one can go out now, in place of the next one or before it, and the question says what follows', async () => {
-  const plan = { status: 'recurring' as const, number: null, issued: null, due: null, nextAt: '2099-03-01T11:59:00Z' }; v = { ...base, ...plan, mode: 'rec', runs: 1, schedule: { date: '2099-01-01', time: '11:59', zone: 'Europe/London', rule: { kind: 'month', day: 1 }, stop: { kind: 'count', count: 3 } }, texts: { ...defaultTexts, sent: { ...defaultTexts.sent, subject: 'Invoice for {{month}}' } } } as Invoice;
+  const plan = { status: 'recurring' as const, number: null, issued: null, due: null, nextAt: '2099-03-01T11:59:00Z' }; v = { ...base, ...plan, mode: 'rec', runs: 1, lastRun: '2020-01-01', schedule: { date: '2099-01-01', time: '11:59', zone: 'Europe/London', rule: { kind: 'month', day: 1 }, stop: { kind: 'count', count: 3 } }, texts: { ...defaultTexts, sent: { ...defaultTexts.sent, subject: 'Invoice for {{month}}' } } } as Invoice;
   rows = [{ ...base, ...plan, org: { id: 'o', name: 'Acme', unit: 'ACM', logo: null } } as unknown as InvoiceRow]; show('/invoices'); await userEvent.click((await screen.findAllByRole('button', { name: /More/ }))[0]!); await userEvent.click(await screen.findByRole('button', { name: 'Send one now' }));
-  expect(await screen.findByText(/^Nothing goes out on 1 Mar 2099. The next one goes out on 1 Apr 2099./)).toBeTruthy(); expect(screen.getByText('The next one goes out on 1 Mar 2099.')).toBeTruthy(); expect(screen.getByRole('button', { name: 'Send one now, and keep 1 Mar 2099' })).toBeTruthy(); expect(screen.queryByText(/not March/) !== null).toBe(new Date().getMonth() !== 2);
-  await press('Send the one for 1 Mar 2099 now'); await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0]!.body).toMatchObject({ action: 'early', ids: ['i1'], day: '2099-03-01', extra: false });
+  expect(await screen.findByText(/Nothing goes out on 1 Mar 2099. The next one goes out on 1 Apr 2099./)).toBeTruthy(); expect(screen.getByText(/The next one goes out on 1 Mar 2099, as planned./)).toBeTruthy(); expect(screen.getByRole('button', { name: `Send ${monthName(todayIn('Europe/London'))}'s invoice now` })).toBeTruthy(); expect(screen.queryByText(/not March/) !== null).toBe(new Date().getMonth() !== 2);
+  await press("Send March's invoice early"); await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0]!.body).toMatchObject({ action: 'early', ids: ['i1'], day: '2099-03-01', extra: false });
+});
+test('recurring: when this month went out already, the next one early comes first and one more is called extra', async () => {
+  const day = todayIn('UTC'), plan = { status: 'recurring' as const, number: null, issued: null, due: null, nextAt: '2099-03-01T11:59:00Z' }; v = { ...base, ...plan, mode: 'rec', runs: 1, lastRun: day, schedule: { date: '2020-01-01', time: '11:59', zone: 'UTC', rule: { kind: 'month', day: 1 }, stop: { kind: 'never' } } } as unknown as Invoice;
+  rows = [{ ...base, ...plan, org: { id: 'o', name: 'Acme', unit: 'ACM', logo: null } } as unknown as InvoiceRow]; show('/invoices'); await userEvent.click((await screen.findAllByRole('button', { name: /More/ }))[0]!); await userEvent.click(await screen.findByRole('button', { name: 'Send one now' }));
+  await screen.findByText(/as planned/); expect([...document.querySelectorAll('dialog .go')].map((b) => b.textContent)).toEqual(["Send March's invoice early", 'Send an extra invoice now']);
+  await press('Send an extra invoice now'); await waitFor(() => expect(sent[0]!.body).toMatchObject({ action: 'early', day: '2099-03-01', extra: true }));
 });

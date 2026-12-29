@@ -41,7 +41,7 @@ test('nothing in the editor ends a recurring invoice by accident', async () => {
   it.v = base({ status: 'recurring', mode: 'rec', schedule: { date: '2026-10-31', time: '10:00', zone: 'Asia/Dhaka', rule: { kind: 'month', day: 31 }, stop: { kind: 'never' } }, nextAt: '2099-01-31T04:00:00Z', runs: 2 });
   show(`/invoices/${it.v.id}/edit/items?settings=open`); const p = await price(); expect(screen.getByText(/^It repeats/)).toBeTruthy(); expect(screen.queryByText('No email')).toBeNull();
   const menu = () => userEvent.click(screen.getAllByRole('button', { name: 'More for this recurring invoice', hidden: true })[0]!), names = () => [...document.querySelectorAll('.split .menu button')].map((b) => b.textContent);
-  await menu(); expect(names()).toEqual(['Send one now', 'Stop recurring']); await userEvent.click(screen.getByRole('button', { name: 'Send one now', hidden: true })); expect(await screen.findByRole('button', { name: 'Send one now, and keep 31 Jan 2099', hidden: true })).toBeTruthy();
+  await menu(); expect(names()).toEqual(['Send one now', 'Stop recurring']); await userEvent.click(screen.getByRole('button', { name: 'Send one now', hidden: true })); expect(await screen.findByRole('button', { name: "Send January's invoice early", hidden: true })).toBeTruthy();
   await userEvent.click(screen.getByRole('button', { name: 'Close', hidden: true })); await userEvent.clear(p); await userEvent.type(p, '60'); await menu(); await userEvent.click(screen.getByRole('button', { name: 'Send one now', hidden: true })); await new Promise((r) => setTimeout(r, 200)); expect(screen.queryByText('Send one now?')).toBeNull(); expect(it.sends).toHaveLength(0);
 });
 test('a correction never saves by itself and goes out with everything', async () => {
