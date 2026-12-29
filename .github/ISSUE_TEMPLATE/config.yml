@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup guide
+    url: https://github.com/Ytosko-Inc/easy-invoicing/blob/main/docs/setup.md
+    about: Every step to put your own copy online
+  - name: A security problem
+    url: https://github.com/Ytosko-Inc/easy-invoicing/security/advisories/new
+    about: Please report it in private

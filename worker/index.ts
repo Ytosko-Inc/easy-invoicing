@@ -17,6 +17,9 @@ import settings from './routes/settings';
 import webhook from './routes/webhook';
 import write from './routes/write';
 
+/** What the app's pages may load. Pictures can come from any https address, because an email the owner writes can have them; a preview frame follows the same rules. */
+const appPolicy = (supabase: string) => `default-src 'self'; connect-src 'self' blob: data: ${supabase}; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'`;
+
 const app = new Hono<App>();
 app.use('/api/*', ownerOnly);
 app.get('/api/config', (c) => c.json({ supabaseUrl: c.env.SUPABASE_URL, supabaseKey: c.env.SUPABASE_KEY }, 200, { 'cache-control': 'no-store' }));
@@ -32,8 +35,12 @@ app.all('/api/*', (c) => c.json({ error: 'This was not found' }, 404));
 // Every other address is a page of the app. Search engines only get the front page (index.html).
 const pages = /^\/(overview|invoices|organizations|payment-methods|settings|i|print)(\/|$)/;
 app.get('*', async (c) => {
-  const r = await c.env.ASSETS.fetch(new Request(new URL('/app', c.req.url), { headers: { accept: 'text/html' } }));
-  return new Response(r.body, { status: pages.test(c.req.path) ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'same-origin', 'x-frame-options': 'SAMEORIGIN' } });
+  const page = pages.test(c.req.path), r = await c.env.ASSETS.fetch(new Request(new URL(page ? '/app' : '/404', c.req.url), { headers: { accept: 'text/html' } }));
+  if (!page) return new Response(r.body, { status: 404, headers: r.headers });
+  const headers = new Headers({ 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'same-origin', 'x-frame-options': 'SAMEORIGIN', 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000' });
+  // Not while developing: Vite puts its own scripts in the page.
+  if (!import.meta.env.DEV) headers.set('content-security-policy', appPolicy(c.env.SUPABASE_URL));
+  return new Response(r.body, { headers });
 });
 app.onError((e, c) => {
   if (e instanceof Oops) return c.json({ error: e.message }, e.status);

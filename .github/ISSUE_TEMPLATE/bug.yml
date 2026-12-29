@@ -1,0 +1,35 @@
+name: Something is wrong
+description: The app does something it should not, or fails
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please leave out real client names, bank details and keys. For a security problem, use **Report a vulnerability** in the Security tab instead."
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      placeholder: |
+        1. Open Invoices
+        2. Mark one as paid
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [On my computer, My own copy online, Both]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and browser
+      placeholder: "commit abc1234, Chrome 143 on Windows"
