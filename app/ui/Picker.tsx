@@ -29,7 +29,8 @@ export function Picker<T extends { id: string }>({ load, row, onPick, word, plac
   };
   const text = q.trim(), last = open && extra ? extra(text) : null, size = rows.length + (last ? 1 : 0), more = rows.length < info.total;
   useEffect(() => { if (!open) return; const t = setTimeout(() => read(text, 1), text ? 160 : 0); return () => clearTimeout(t); }, [open, text, reload]); // eslint-disable-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => { if (!open) return; const r = input.current!.getBoundingClientRect(), low = innerHeight - r.bottom, flip = low < 270 && r.top > low; setUp(flip); setMax(Math.max(130, Math.min(316, (flip ? r.top : low) - 125))); }, [open]);
+  // Every time it is drawn: picking several can move the box down the page, and the list must stay on the screen.
+  useLayoutEffect(() => { if (!open) return; const r = input.current!.getBoundingClientRect(), low = innerHeight - r.bottom, flip = low < 270 && r.top > low; setUp(flip); setMax(Math.max(130, Math.min(316, (flip ? r.top : low) - 125))); });
   useEffect(() => { if (!open) return; const out = (e: Event) => { if (!box.current?.contains(e.target as Node)) close(); }; document.addEventListener('pointerdown', out); return () => document.removeEventListener('pointerdown', out); }, [open]);
   useEffect(() => { document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: 'nearest' }); }, [at, id]);
 

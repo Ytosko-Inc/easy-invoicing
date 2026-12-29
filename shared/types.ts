@@ -78,6 +78,8 @@ export type Invoice = {
   paidOn: Day | null; cancelledOn: Day | null; refundedOn: Day | null; overdueShown: boolean;
   noEmail: boolean; bounced: string | null; payments: Payment[]; paper: PaperData;
 };
+/** What the editor works with. `firstTexts` are the emails as they were copied when the invoice was made; `updatedAt` finds out when another tab saved it. */
+export type InvoiceToEdit = Invoice & { firstTexts: Texts; updatedAt: string; /** How often a recurring invoice went out, and the last day. */ runs: number; lastRun: Day | null };
 export type InvoiceRow = Pick<Invoice, 'id' | 'number' | 'status' | 'currency' | 'total' | 'left' | 'issued' | 'due' | 'nextAt' | 'paused' | 'paidOn' | 'cancelledOn' | 'refundedOn' | 'overdueShown' | 'noEmail' | 'bounced' | 'received'> & { org: Pick<Org, 'id' | 'name' | 'unit' | 'logo'> | null };
 export type InvoiceEvent = { id: string; at: string; text: string };
 

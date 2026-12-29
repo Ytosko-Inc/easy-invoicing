@@ -1,0 +1,44 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test, vi } from 'vitest';
+import { emptyContent } from '../../shared/defaults';
+import { defaultTexts } from '../../shared/mail/texts';
+import type { Line } from '../../shared/types';
+import { at, base, it, line, main, no, price, show } from './editor';
+
+vi.mock('../../app/session', () => ({ token: async () => 't', sessionEnded: () => {} }));
+
+test('what is missing is said, and leads to the right step', async () => {
+  it.v = base({ content: { ...emptyContent('Robin'), methodId: 'gone', lines: [line({ price: 0 })] }, people: { to: [], cc: [], bcc: [] }, texts: { ...defaultTexts, sent: { ...defaultTexts.sent, subject: '' } } });
+  const router = show(`/invoices/${it.v.id}/edit`); await waitFor(() => expect(router.state.location.pathname).toContain('/edit/client')); await screen.findByText('Who gets it?'); expect(main('Send now').disabled).toBe(true); expect(main('Send now').title).toBe('Add someone to To');
+  await userEvent.click(await screen.findByRole('button', { name: 'Use the same people' })); await userEvent.click(screen.getByRole('button', { name: 'The total is zero' })); expect(router.state.location.pathname).toContain('/edit/items'); expect(screen.getByText(/this one is free/)).toBeTruthy();
+  await userEvent.type(await price(), '9'); await userEvent.click(screen.getByRole('button', { name: /needs a subject/ })); expect(router.state.location.pathname).toContain('/edit/mail');
+});
+
+test('sending: one question, one call, however often it is pressed', async () => {
+  let done!: (r: Response) => void; it.send = () => new Promise((r) => { done = r; }); const router = show(`/invoices/${it.v.id}/edit/items`); const p = await price(); await userEvent.clear(p); await userEvent.type(p, '50');
+  await userEvent.click(main('Send now')); expect(screen.getByText(/\$50.00, goes out now/)).toBeTruthy(); expect(screen.getByText(/Mina \(mina@example.com\)/)).toBeTruthy(); expect(it.sends).toHaveLength(0);
+  const yes = screen.getByRole('dialog').querySelector<HTMLButtonElement>('.btn.w')!; fireEvent.click(yes); fireEvent.click(yes); await waitFor(() => expect(it.sends).toHaveLength(1)); fireEvent.click(yes); fireEvent.keyDown(yes, { key: 'Enter', repeat: true });
+  expect((it.puts[0]!.content as { lines: Line[] }).lines[0]!.price).toBe(5_000); // saved first
+  await act(async () => done(Response.json({ ...it.v, status: 'unpaid', number: 'INVACM2026003' }))); await waitFor(() => expect(router.state.location.pathname).toBe('/invoices/INVACM2026003')); expect(it.sends).toEqual([{}]);
+});
+test('sending: a lost answer is looked up instead of asking to send again', async () => {
+  it.send = () => { it.v = { ...it.v, status: 'unpaid', number: 'INVACM2026003', updatedAt: at(30) }; throw new TypeError('lost'); };
+  const router = show(`/invoices/${it.v.id}/edit/items`); await price(); await userEvent.click(main('Send now')); await userEvent.click(screen.getByRole('dialog').querySelector<HTMLButtonElement>('.btn.w')!); await waitFor(() => expect(router.state.location.pathname).toBe('/invoices/INVACM2026003')); expect(it.sends).toHaveLength(1);
+});
+test('sending: a refusal is shown in the question, and it can be tried again', async () => {
+  it.send = () => no(400, 'Postmark refused it'); show(`/invoices/${it.v.id}/edit/items`); await price(); await userEvent.click(main('Send now')); const yes = screen.getByRole('dialog').querySelector<HTMLButtonElement>('.btn.w')!; await userEvent.click(yes);
+  expect(await screen.findByText('Postmark refused it')).toBeTruthy(); expect(yes.disabled).toBe(false);
+});
+
+test('a recurring invoice is saved only with its button', async () => {
+  it.v = base({ status: 'recurring', mode: 'rec', schedule: { date: '2026-10-31', time: '10:00', zone: 'Asia/Dhaka', rule: { kind: 'month', day: 31 }, stop: { kind: 'never' } }, nextAt: '2099-01-31T04:00:00Z', runs: 2 });
+  show(`/invoices/${it.v.id}/edit/items`); const p = await price(); expect(main('Save changes').disabled).toBe(true); await userEvent.clear(p); await userEvent.type(p, '60'); await new Promise((r) => setTimeout(r, 1200)); expect(it.puts).toHaveLength(0); expect(sessionStorage.getItem(`invoice:${it.v.id}`)).toContain('6000');
+  await userEvent.click(main('Save changes')); await waitFor(() => expect(it.puts).toHaveLength(1)); expect(it.puts[0]).not.toHaveProperty('schedule'); expect(it.sends).toHaveLength(0);
+});
+test('a correction never saves by itself and goes out with everything', async () => {
+  it.v = base({ status: 'unpaid', number: 'INVACM2026002', issued: '2026-12-20', due: '2027-01-03', left: 10_000 }); show('/invoices/INVACM2026002/edit/items'); const p = await price(); expect(screen.queryByRole('button', { name: 'More ways to send' })).toBeNull();
+  await userEvent.clear(p); await userEvent.type(p, '60'); await new Promise((r) => setTimeout(r, 1200)); expect(it.puts).toHaveLength(0); expect(sessionStorage.getItem(`invoice:${it.v.id}`)).toContain('6000');
+  await userEvent.click(main('Send corrected invoice')); await userEvent.click(screen.getByRole('dialog').querySelector<HTMLButtonElement>('.btn.w')!); await waitFor(() => expect(it.sends).toHaveLength(1)); expect(it.sends[0]).toMatchObject({ correction: { people: { to: ['p1'] }, content: { lines: [{ price: 6_000 }] } } }); expect(sessionStorage.length).toBe(0);
+});
+test('a paid invoice can not be corrected here', async () => { it.v = base({ status: 'paid', number: 'INVACM2026002', received: 10_000 }); show('/invoices/INVACM2026002/edit/items'); expect(await screen.findByText("INVACM2026002 can't be changed")).toBeTruthy(); });
