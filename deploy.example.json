@@ -6,5 +6,6 @@
   "ownerId": "your Supabase user id",
   "appUrl": "https://invoices.example.com",
   "hyperdriveId": "from: npx cf hyperdrive create",
-  "bucket": "easy-invoicing"
+  "bucket": "easy-invoicing",
+  "brandfetchId": ""
 }

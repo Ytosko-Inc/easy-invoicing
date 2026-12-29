@@ -9,7 +9,7 @@ const live = !!process.env.DEPLOY, own = live ? JSON.parse(readFileSync('deploy.
 const local = !live && existsSync('.dev.vars') ? Object.fromEntries([...readFileSync('.dev.vars', 'utf8').matchAll(/^(\w+)="(.*)"\r?$/gm)].map((m) => [m[1]!, bindings.text(m[2]!)])) : {};
 /** Links are made as `appUrl` + `/i/...`, so a slash at the end would break every link in every email. */
 const address = (x: string) => bindings.text(x.replace(/\/+$/, ''));
-const values = live ? { SUPABASE_URL: address(own.supabaseUrl), SUPABASE_KEY: bindings.text(own.supabaseKey), OWNER_EMAIL: bindings.text(own.ownerEmail ?? ''), OWNER_ID: bindings.text(own.ownerId ?? ''), APP_URL: address(own.appUrl), ENCRYPTION_KEY: bindings.secret(), WEBHOOK_SECRET: bindings.secret() } : local;
+const values = live ? { SUPABASE_URL: address(own.supabaseUrl), SUPABASE_KEY: bindings.text(own.supabaseKey), OWNER_EMAIL: bindings.text(own.ownerEmail ?? ''), OWNER_ID: bindings.text(own.ownerId ?? ''), APP_URL: address(own.appUrl), BRANDFETCH_ID: bindings.text(own.brandfetchId ?? ''), ENCRYPTION_KEY: bindings.secret(), WEBHOOK_SECRET: bindings.secret() } : local;
 
 export default defineConfig({
   worker: {

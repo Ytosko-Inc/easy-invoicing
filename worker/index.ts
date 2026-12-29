@@ -22,7 +22,7 @@ const appPolicy = (supabase: string) => `default-src 'self'; connect-src 'self' 
 
 const app = new Hono<App>();
 app.use('/api/*', ownerOnly);
-app.get('/api/config', (c) => c.json({ supabaseUrl: c.env.SUPABASE_URL, supabaseKey: c.env.SUPABASE_KEY }, 200, { 'cache-control': 'no-store' }));
+app.get('/api/config', (c) => c.json({ supabaseUrl: c.env.SUPABASE_URL, supabaseKey: c.env.SUPABASE_KEY, brandfetchId: c.env.BRANDFETCH_ID ?? '' }, 200, { 'cache-control': 'no-store' }));
 app.get('/files/:key', (c) => servePicture(c.env, c.req.param('key')));
 app.use('/api/*', async (c, next) => {
   const { db, end } = connect(c.env.HYPERDRIVE.connectionString); c.set('db', db);

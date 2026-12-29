@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
+import { sites } from '../../shared/banks';
 import { statusName, statusNote } from '../../shared/status';
 import type { InvoiceRow, Method, Org, Status } from '../../shared/types';
+import { config } from '../session';
 import { ic } from './icons';
 
 /* ---------- small message at the bottom ---------- */
@@ -102,12 +104,17 @@ export function OrgLogo({ org, size = 40 }: { org: Pick<Org, 'name' | 'logo'> | 
   return <span className="tl1" aria-hidden="true" style={{ width: size, height: size, border: 0, color: '#fff', background: pick(org?.name || '?'), font: `600 ${size * 0.36}px SG` }}>{initials(org?.name || '?', 2)}</span>;
 }
 export const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-/** Bank and wallet logos are square pictures in public/banks/<slug>.webp. Without one, first letters show. Browsers keep them for a week: raise ?v= after changing a picture. */
+/** Where a bank or wallet logo can come from, best first: Brandfetch's own link (their rules: never copied or stored), then our square picture. */
+export function logoSources(name: string, size: number) {
+  const site = Object.hasOwn(sites, name) && sites[name], px = size * 3, own = `/banks/${slug(name)}.webp?v=2`; // raise ?v= after changing a picture: browsers keep it for a week
+  return config.brandfetchId && site ? [`https://cdn.brandfetch.io/domain/${site}/w/${px}/h/${px}/fallback/404/icon?c=${encodeURIComponent(config.brandfetchId)}`, own] : [own];
+}
+/** When no source has a logo, the first letters show. */
 export function MethodLogo({ method, size = 44 }: { method: Pick<Method, 'name' | 'type'>; size?: number }) {
-  const [bad, setBad] = useState(false), cash = method.type === 'cash', box: CSSProperties = { width: size, height: size };
-  useEffect(() => setBad(false), [method.name]);
-  if (!cash && !bad) return <img className="tl1" src={`/banks/${slug(method.name)}.webp?v=2`} alt="" width={size} height={size} loading="lazy" onError={() => setBad(true)} />;
-  return <span className="tl1" aria-hidden="true" style={{ ...box, border: 0, color: '#fff', background: cash ? '#0284C7' : '#0F172A', font: `600 ${size * (cash ? 0.5 : 0.32)}px SG` }}>{cash ? '৳' : initials(method.name.replace(/ Bank.*/, ''), 3)}</span>;
+  const [failed, setFailed] = useState({ name: '', count: 0 }), cash = method.type === 'cash', n = failed.name === method.name ? failed.count : 0, src = cash ? undefined : logoSources(method.name, size)[n];
+  // Brandfetch answers only when it can see which site is asking; the app itself sends that to nobody else.
+  if (src) return <img key={src} className="tl1" src={src} alt="" width={size} height={size} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" onError={() => setFailed({ name: method.name, count: n + 1 })} />;
+  return <span className="tl1" aria-hidden="true" style={{ width: size, height: size, border: 0, color: '#fff', background: cash ? '#0284C7' : '#0F172A', font: `600 ${size * (cash ? 0.5 : 0.32)}px SG` }}>{cash ? '৳' : initials(method.name.replace(/ Bank.*/, ''), 3)}</span>;
 }
 export const Tag = ({ status }: { status: Status }) => <span className={`tag t-${status}`}>{statusName[status]}</span>;
 export function StatusLine({ v, today, next }: { v: Parameters<typeof statusNote>[0] & Pick<InvoiceRow, 'status'>; today: string; next?: string | null }) {

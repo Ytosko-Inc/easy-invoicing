@@ -5,10 +5,14 @@ import { useSyncExternalStore } from 'react';
 let client: Promise<SupabaseClient> | null = null, state: 'loading' | 'in' | 'out' | 'offline' = 'loading', checking = false;
 const watchers = new Set<() => void>(), set = (s: typeof state) => { if (s !== state) { state = s; watchers.forEach((f) => f()); } };
 
+/** From the server, once the app has started. */
+export const config = { brandfetchId: '' };
+
 export function supabase() {
   return (client ??= fetch('/api/config', { cache: 'no-store' }).then(async (r) => {
     if (!r.ok) throw new Error('No connection');
-    const c = (await r.json()) as { supabaseUrl: string; supabaseKey: string };
+    const c = (await r.json()) as { supabaseUrl: string; supabaseKey: string; brandfetchId?: string };
+    config.brandfetchId = c.brandfetchId ?? '';
     const { createClient } = await import('@supabase/supabase-js'); // not loaded on the client's page
     const s = createClient(c.supabaseUrl, c.supabaseKey, { auth: { storageKey: 'easy-invoicing', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
     s.auth.onAuthStateChange((e, session) => { if (e === 'SIGNED_OUT') set('out'); else if (!checking) set(session ? 'in' : 'out'); });

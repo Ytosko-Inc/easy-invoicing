@@ -71,6 +71,7 @@ Copy `deploy.example.json` to `deploy.json` and fill it in:
 | `appUrl` | The address your copy will have, for example `https://invoices.example.com` |
 | `hyperdriveId` | The id from step 3 |
 | `bucket` | The name of the R2 bucket |
+| `brandfetchId` | Optional. A free client ID from [Brandfetch](https://brandfetch.com/developers), for sharper bank and wallet logos. Without it the pictures in `public/banks` are used. Your browser then asks Brandfetch for the logos of the banks you look at. |
 
 Then make two secrets. This writes them to `.env.secrets`, and stops if that file is there already.
 
