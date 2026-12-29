@@ -81,7 +81,7 @@ test('overdue: on and off, only what the client sees', async () => {
 });
 test('cancel: with email, never twice, and not with money on it', async () => {
   const id = await add(), paid = await add(); await go(id, 'remind'); await go(id, 'cancel', { mail: 'own' }); expect(await jobs(id)).toMatchObject([{ kind: 'cancelled', key: `cancelled:${id}` }]); expect(await row(id)).toMatchObject({ status: 'cancelled', cancelled_on: today });
-  expect(await go(id, 'cancel', { mail: 'own' })).toMatchObject({ done: 0, skipped: 1, why: expect.stringContaining('is cancelled') }); await go(paid, 'paid', { amount: 100 }); expect((await go(paid, 'cancel')).why).toContain('partly paid');
+  expect(await go(id, 'cancel', { mail: 'own' })).toMatchObject({ done: 0, skipped: 1, why: expect.stringContaining('is cancelled') }); await go(paid, 'paid', { amount: 100 }); expect((await go(paid, 'cancel')).why).toContain('has a payment on it');
 });
 test('send again: a wrong address is corrected for the person too', async () => {
   const p = await addPerson(db, org, 'Mina', 'mnia@example.com'), people = { to: [p], cc: [alex], bcc: [] }, id = await add({ bounced: 'mnia@example.com', people });

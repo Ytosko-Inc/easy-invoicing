@@ -136,6 +136,7 @@ const act = (db: Db, env: Env, id: string, action: keyof typeof actions, x: Ask,
   const v = need(await one<InvoiceDb>(t, 'select * from invoice.invoices where id = $1 for no key update', [id]), 'This invoice'), click = x.id ? `click:${x.id}:${id}` : undefined;
   if (click && (await one(t, 'select 1 from invoice.events where key = $1', [click]))) return false;
   const status = shownStatus(v, s.today);
+  if (action === 'cancel' && v.received > 0 && v.status === 'part') throw new Oops(`${v.number} has a payment on it. Undo it or record a refund first.`);
   if (!can({ status, received: v.received, noEmail: v.no_email, number: v.number, paused: v.paused }, action)) throw new Oops(`${v.number ?? 'This invoice'} is ${statusName[status].toLowerCase()}${v.paused ? ' and paused' : ''}, so this can't be done`);
   if (x.received !== undefined && x.received !== v.received) throw new Oops('This invoice was changed in another tab. Look at it again, then try once more.');
   const { text, mail } = await actions[action](t, v, x, s);
