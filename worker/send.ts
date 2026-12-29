@@ -28,10 +28,10 @@ export async function sendInvoice(db: Db, env: Env, id: string, x: { correction?
     const v = need(await lockInvoice(t, row.id), 'This invoice'), mode = x.mode ?? v.mode;
     if (x.correction) return correct(t, env, v, s, x.correction, x.mode);
     if (v.number) return; // sent already
+    // Nobody ends the repeating by accident: "Send one now" keeps it going, and only "Stop recurring" ends it.
+    if (v.status === 'recurring' && mode !== 'rec') throw new Oops('This invoice repeats. Choose Send one now, or Stop recurring first.', 409);
     if (mode === 'later' || mode === 'rec') return plan(t, env, v, s, mode);
     await issue(t, env, v, s, { mode, day: v.content.issueDate ?? todayIn(s.sending.zone) });
-    // The owner chose this in the editor instead of repeating. The invoices it made before stay as they are.
-    if (v.status === 'recurring') await addEvent(t, v.id, 'It does not repeat any more');
   });
   return need(await loadInvoice(db, env, { id: row.id }, s), 'This invoice');
 }

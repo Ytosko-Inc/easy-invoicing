@@ -5,7 +5,7 @@ import { readMoney, readPercent, readQty, showMoney } from '../../app/screens/ed
 import type { InvoiceToEdit, Line } from '../../shared/types';
 import { at, base, it, kept, line, main, mina, no, org, price, show } from './editor';
 
-vi.mock('../../app/session', () => ({ token: async () => 't', sessionEnded: () => {} }));
+vi.mock('../../app/session', () => ({ token: async () => 't', sessionEnded: () => {}, config: {} }));
 
 test('numbers: read what is clear, refuse what could mean two things', () => {
   expect(['1,250.50', '1250.5', '12,34,567.8', '.5', ' 75 ', ''].map(readMoney)).toEqual([125_050, 125_050, 123_456_780, 50, 7_500, 0]);

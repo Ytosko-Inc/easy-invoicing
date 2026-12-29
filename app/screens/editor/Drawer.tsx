@@ -23,7 +23,7 @@ const whole = (max: number) => (t: string) => { const n = Number(t.trim()); retu
 const isLocal = (t: string) => { const x = t.trim().toLowerCase(); return /^[a-z\d_+-]+(\.[a-z\d_+-]+)*$/.test(x) && x.length <= 64 ? x : null; };
 
 export function Drawer({ draft, s, settings, methods, paper, onClose }: { draft: Draft; s: State; settings: Settings; methods: Method[] | undefined; paper: PaperData; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null), { edit } = s, c = edit.content, x = edit.schedule, fix = draft.kind === 'fix', pre = !!edit.paidOn;
+  const ref = useRef<HTMLDialogElement>(null), { edit } = s, c = edit.content, x = edit.schedule, fix = draft.kind === 'fix', repeats = draft.v.status === 'recurring', pre = !!edit.paidOn;
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   const plan = (y: Partial<Schedule>) => x && draft.set({ schedule: { ...x, ...y } }), rule = (r: Rule) => plan({ rule: r }), today = todayIn(x?.zone ?? settings.sending.zone);
   const gone = methods && c.methodId && !methods.some((m) => m.id === c.methodId) && paper.method ? paper.method : null, terms = [...new Set([0, 7, 14, 15, 30, 45, 60, 90, c.terms])].sort((a, b) => a - b), days = x && edit.mode === 'rec' ? nextDays(draft, x) : [];
@@ -33,7 +33,7 @@ export function Drawer({ draft, s, settings, methods, paper, onClose }: { draft:
   return <dialog ref={ref} className="side" aria-label="Invoice settings" onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); onClose(); } }} onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}><div className="in3">
     <div className="top" style={{ marginBottom: 18 }}><h1 style={{ fontSize: 24 }}>Invoice settings</h1><button type="button" className="btn" onClick={onClose}>Done</button></div>
     {!fix && <Part title="When does it go out?">
-      <Seg<Mode> label="When does it go out?" value={edit.mode} onChange={(m) => choose(draft, settings, m, edit.paidOn)} options={[['now', 'Now'], ['later', 'Schedule'], ['rec', 'Recurring'], ['none', 'No email']]} />
+      {repeats ? <p className="mut" style={{ marginBottom: 12 }}>It repeats. To send one now or to end it, use the arrow beside Save changes.</p> : <Seg<Mode> label="When does it go out?" value={edit.mode} onChange={(m) => choose(draft, settings, m, edit.paidOn)} options={[['now', 'Now'], ['later', 'Schedule'], ['rec', 'Recurring'], ['none', 'No email']]} />}
       {edit.mode === 'later' && x ? <div className="f">{day('Date', x.date, (date) => plan({ date }), { min: today })}{clock}</div>
         : edit.mode === 'rec' && x?.rule ? <><div className="f">
           <label className="c4">Repeat<select value={x.rule.kind} onChange={(e) => rule(e.target.value === 'month' ? { kind: 'month', day: Number(x.date.slice(8)) } : { kind: e.target.value as 'days', every: e.target.value === 'days' ? 10 : 2 })}><option value="month">Every month on a day</option><option value="days">Every few days</option><option value="weeks">Every few weeks</option></select></label>

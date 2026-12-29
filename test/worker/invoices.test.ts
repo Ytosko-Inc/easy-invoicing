@@ -110,8 +110,8 @@ test('a recurring invoice: must stay ready, keeps its day when only words change
   expect((await put(v.id, { schedule: { ...rule, rule: { kind: 'days', every: 5 } } })).nextAt).toBe(`${addDays(today, 15)}T10:00:00Z`);
   expect((await put(v.id, { people: { to: [], cc: [], bcc: [] } })).error).toBe('Add someone to To'); expect((await put(v.id, { texts: { sent: { subject: '', body: '' } } })).error).toContain('needs a subject');
   expect((await put(v.id, { schedule: { ...rule, stop: { kind: 'count', count: 1 } } })).error).toContain('never goes out'); expect((await put(v.id, { mode: 'now' })).error).toContain('send it now');
-  expect((await put(v.id, { mode: 'later', schedule: { ...rule, rule: null, date: addDays(today, 3) } })).error).toBeUndefined();
-  expect(await read(v.id)).toMatchObject({ status: 'scheduled', people: { to: [p.ava] }, runs: 1, lastRun: addDays(today, 10) });
+  expect((await put(v.id, { mode: 'later', schedule: { ...rule, rule: null, date: addDays(today, 3) } })).error).toContain('This invoice repeats');
+  expect(await read(v.id)).toMatchObject({ status: 'recurring', people: { to: [p.ava] }, runs: 1, lastRun: addDays(today, 10) });
 });
 test('the people of last time, with names and without removed ones', async () => {
   await db.q('update invoice.orgs set last_people = $2 where id = $1', [big, { to: [p.ava], cc: [p.ben], bcc: [] }]); await db.q(`update invoice.people set hidden = true where name = 'Ben'`);

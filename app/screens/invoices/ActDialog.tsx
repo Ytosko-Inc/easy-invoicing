@@ -17,6 +17,7 @@ import { MailPreview } from '../../mail/MailPreview';
 import { ic } from '../../ui/icons';
 import { Dialog, Wait, toast, useBusy } from '../../ui/ui';
 import { act, plural, type Answer, type Send } from './act';
+import './invoices.css';
 
 type Ctx = { v: Invoice; s: Settings; busy: boolean; go: (x: Partial<Send>, say: (a: Answer) => string) => void; setEdited: (on: boolean) => void };
 const Here = createContext<Ctx>(null!), useHere = () => useContext(Here);

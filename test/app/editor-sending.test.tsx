@@ -6,7 +6,7 @@ import { defaultTexts } from '../../shared/mail/texts';
 import type { Line } from '../../shared/types';
 import { at, base, it, line, main, no, price, show } from './editor';
 
-vi.mock('../../app/session', () => ({ token: async () => 't', sessionEnded: () => {} }));
+vi.mock('../../app/session', () => ({ token: async () => 't', sessionEnded: () => {}, config: {} }));
 
 test('what is missing is said, and leads to the right step', async () => {
   it.v = base({ content: { ...emptyContent('Robin'), methodId: 'gone', lines: [line({ price: 0 })] }, people: { to: [], cc: [], bcc: [] }, texts: { ...defaultTexts, sent: { ...defaultTexts.sent, subject: '' } } });
@@ -35,6 +35,13 @@ test('a recurring invoice is saved only with its button', async () => {
   it.v = base({ status: 'recurring', mode: 'rec', schedule: { date: '2026-10-31', time: '10:00', zone: 'Asia/Dhaka', rule: { kind: 'month', day: 31 }, stop: { kind: 'never' } }, nextAt: '2099-01-31T04:00:00Z', runs: 2 });
   show(`/invoices/${it.v.id}/edit/items`); const p = await price(); expect(main('Save changes').disabled).toBe(true); await userEvent.clear(p); await userEvent.type(p, '60'); await new Promise((r) => setTimeout(r, 1200)); expect(it.puts).toHaveLength(0); expect(sessionStorage.getItem(`invoice:${it.v.id}`)).toContain('6000');
   await userEvent.click(main('Save changes')); await waitFor(() => expect(it.puts).toHaveLength(1)); expect(it.puts[0]).not.toHaveProperty('schedule'); expect(it.sends).toHaveLength(0);
+});
+test('nothing in the editor ends a recurring invoice by accident', async () => {
+  it.v = base({ status: 'recurring', mode: 'rec', schedule: { date: '2026-10-31', time: '10:00', zone: 'Asia/Dhaka', rule: { kind: 'month', day: 31 }, stop: { kind: 'never' } }, nextAt: '2099-01-31T04:00:00Z', runs: 2 });
+  show(`/invoices/${it.v.id}/edit/items?settings=open`); const p = await price(); expect(screen.getByText(/^It repeats/)).toBeTruthy(); expect(screen.queryByText('No email')).toBeNull();
+  const menu = () => userEvent.click(screen.getAllByRole('button', { name: 'More for this recurring invoice', hidden: true })[0]!), names = () => [...document.querySelectorAll('.split .menu button')].map((b) => b.textContent);
+  await menu(); expect(names()).toEqual(['Send one now', 'Stop recurring']); await userEvent.click(screen.getByRole('button', { name: 'Send one now', hidden: true })); expect(await screen.findByRole('button', { name: 'Send one now, and keep 31 Jan 2099', hidden: true })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Close', hidden: true })); await userEvent.clear(p); await userEvent.type(p, '60'); await menu(); await userEvent.click(screen.getByRole('button', { name: 'Send one now', hidden: true })); await new Promise((r) => setTimeout(r, 200)); expect(screen.queryByText('Send one now?')).toBeNull(); expect(it.sends).toHaveLength(0);
 });
 test('a correction never saves by itself and goes out with everything', async () => {
   it.v = base({ status: 'unpaid', number: 'INVACM2026002', issued: '2026-12-20', due: '2027-01-03', left: 10_000 }); show('/invoices/INVACM2026002/edit/items'); const p = await price(); expect(screen.queryByRole('button', { name: 'More ways to send' })).toBeNull();

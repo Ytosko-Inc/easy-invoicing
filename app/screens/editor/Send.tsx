@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { dayOf, short } from '../../../shared/dates';
 import { money } from '../../../shared/money';
@@ -26,11 +26,11 @@ export async function sendDraft(d: Draft): Promise<Invoice> {
 
 const ways: [Mode, boolean, string, string][] = [['now', false, 'Send now', 'They pay you later'], ['now', true, 'Send as paid', 'You already have the money'], ['later', false, 'Schedule', 'Goes out on a day you choose'], ['rec', false, 'Recurring', 'Goes out again and again'], ['none', false, 'Finish without email', 'You get the PDF and link to share yourself']];
 /** The main button with its menu. `why` says what is missing. */
-export function SendButton({ draft, s, settings, why, busy, onPress, onPlan }: { draft: Draft; s: State; settings: Settings; why: string; busy: boolean; onPress: () => void; onPlan: () => void }) {
+export function SendButton({ draft, s, settings, why, busy, onPress, onPlan, repeats }: { draft: Draft; s: State; settings: Settings; why: string; busy: boolean; onPress: () => void; onPlan: () => void; /** The menu of an invoice that repeats already. Nothing in it ends the repeating by accident. */ repeats?: ReactNode }) {
   const { mode, paidOn } = s.edit, label = labelOf(draft, s);
   const pick = (m: Mode, paid: boolean) => { const day: Day | null = m === 'now' ? (paid ? paidOn ?? settings.today : null) : paidOn; choose(draft, settings, m, day); if (m === 'later' || m === 'rec') onPlan(); };
   return <span className="pop split"><button type="button" className="btn p" disabled={!!why || busy} title={why || undefined} onClick={onPress}>{busy ? 'One moment...' : label}</button>
-    {draft.kind !== 'fix' && <Menu className="btn p" label="More ways to send" width={330} disabled={busy} button={ic.chev}>{(close) => ways.map(([m, paid, name, text]) => { const on = mode === m && (m !== 'now' || !!paidOn === paid); return <button type="button" key={name} aria-pressed={on} onClick={() => { close(); pick(m, paid); }}><span style={{ width: 17 }}>{on && ic.check}</span><span><b>{name}</b><small>{text}</small></span></button>; })}</Menu>}</span>;
+    {repeats ?? (draft.kind !== 'fix' && <Menu className="btn p" label="More ways to send" width={330} disabled={busy} button={ic.chev}>{(close) => ways.map(([m, paid, name, text]) => { const on = mode === m && (m !== 'now' || !!paidOn === paid); return <button type="button" key={name} aria-pressed={on} onClick={() => { close(); pick(m, paid); }}><span style={{ width: 17 }}>{on && ic.check}</span><span><b>{name}</b><small>{text}</small></span></button>; })}</Menu>)}</span>;
 }
 
 const names: Record<keyof People, string> = { to: 'To', cc: 'Cc', bcc: 'Bcc' };
@@ -52,7 +52,6 @@ export function Question({ draft, s, settings, currency, onClose }: { draft: Dra
   return <Dialog title={`${label}?`} onClose={() => { if (!on.current && Date.now() - opened.current > 400) onClose(); }}><div className="ask">
     <div className="who" style={{ marginBottom: 16 }}><OrgLogo org={org} size={48} /><div>{org?.name}<small>{money(total, currency)}, {whenOf(draft, s)}</small></div></div>
     {none ? <p>No email goes out. You get the PDF and the link on the next page.</p> : (Object.keys(names) as (keyof People)[]).map((k) => { const p = edit.people[k].map((id) => s.known[id]); return p.length > 0 && <p key={k}><b>{names[k]}:</b> {p.slice(0, p.length > 8 ? 7 : 8).map((x) => (x ? `${x.name} (${x.email})` : 'Someone')).join(', ')}{p.length > 8 && ` and ${p.length - 7} more`}</p>; })}
-    {draft.v.status === 'recurring' && draft.kind === 'waiting' && <p className="need">It goes out this one time, and does not repeat any more. To send one now and keep repeating, close this and choose Send one now in its menu in Invoices.</p>}
     {free > 0 && <p className="need">{free === 1 ? '1 item has' : `${free} items have`} a price of 0.</p>}
     {!edit.content.methodId && !edit.paidOn && <p className="need">There is no payment method, so your client won't see how to pay.</p>}
     {error && <p className="need" role="alert">{error}</p>}

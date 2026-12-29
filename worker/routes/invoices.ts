@@ -79,6 +79,7 @@ async function save(c: Ctx) {
     const content = b.content === undefined ? v.content : await checkContent(t, b.content), texts = b.texts === undefined ? v.texts : { ...v.texts, ...checkTexts(b.texts) };
     const mode = b.mode === undefined ? v.mode : (b.mode as Mode), schedule = b.schedule === undefined ? v.schedule : checkSchedule(b.schedule), paidOn = b.paidOn === undefined ? v.paid_first : b.paidOn;
     if (!modes.includes(mode)) throw new Oops('Choose when it goes out'); if (waiting && mode !== 'later' && mode !== 'rec') throw new Oops('Choose a day for this invoice, or send it now');
+    if (v.status === 'recurring' && mode !== 'rec') throw new Oops('This invoice repeats. Stop recurring first, then change how it goes out.');
     if (paidOn !== null && (!isDay(paidOn) || paidOn > s.today)) throw new Oops('The date paid can not be in the future'); if (paidOn && mode === 'rec') throw new Oops('A recurring invoice can not be paid already');
     const total = totals(content.lines, content.discount, content.tax).total, currency = org && (b.currency === org.currency || !total) ? org.currency : v.currency;
     // The day stays when only the words changed, also after "Skip the next one".
