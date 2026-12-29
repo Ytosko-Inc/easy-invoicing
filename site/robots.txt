@@ -1,0 +1,15 @@
+# The front page is for everyone, AI search included. The app and the clients' invoices are private.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /app$
+Disallow: /files/
+Disallow: /i/
+Disallow: /invoices
+Disallow: /organizations
+Disallow: /overview
+Disallow: /payment-methods
+Disallow: /print/
+Disallow: /settings
+
+Sitemap: %SITE%/sitemap.xml

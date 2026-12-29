@@ -1,0 +1,31 @@
+# Easy Invoicing
+
+> Free, open-source invoicing that you host yourself. For one person or a small business. It runs on the free plans of Cloudflare Workers and Supabase. MIT licence. Made by Ytosko.
+
+%SITE% is one owner's own copy, so nobody else can sign up there. To use the software, put your own copy online from the GitHub repository.
+
+What it does:
+
+- Branded invoices as PDF, with your logo, the client's logo, the payment status and a QR code
+- HTML emails for a new invoice, a reminder, a part payment, a full payment and a cancellation, sent through Postmark
+- Scheduled invoices, and recurring invoices every month, every few weeks or every few days
+- Part payments, refunds, undo, bank fees, and corrections under the same invoice number
+- Clients with thousands of saved items and people, with search and import from a CSV file
+- Income by day, week or month, in US dollars, euros, British pounds, Bangladeshi taka and Indian rupees
+- A private online page for every invoice, opened from the email or the QR code without signing in
+
+What it does not do:
+
+- It does not take card payments. The invoice shows your bank account or mobile wallet, and you mark it as paid.
+- It has one sign-in, the owner's. There are no team accounts.
+- It is not accounting software and does not file taxes.
+
+## Docs
+
+- [README](https://github.com/Ytosko-Inc/easy-invoicing#readme): features, pictures, and how to try it on your computer
+- [Setup guide](https://github.com/Ytosko-Inc/easy-invoicing/blob/main/docs/setup.md): every step to put your own copy online
+- [Security policy](https://github.com/Ytosko-Inc/easy-invoicing/blob/main/SECURITY.md): how it protects data and how to report a problem
+
+## Optional
+
+- [Ytosko](https://ytosko.dev): who makes it
