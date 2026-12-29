@@ -26,3 +26,4 @@ docs/build_*.py
 docs/invoice-designs.*
 docs/banks.txt
 .t.mjs
+docs/*.py

@@ -102,11 +102,11 @@ export function OrgLogo({ org, size = 40 }: { org: Pick<Org, 'name' | 'logo'> | 
   return <span className="tl1" aria-hidden="true" style={{ width: size, height: size, border: 0, color: '#fff', background: pick(org?.name || '?'), font: `600 ${size * 0.36}px SG` }}>{initials(org?.name || '?', 2)}</span>;
 }
 export const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-/** Bank and wallet logos are square pictures in public/banks/<slug>.webp. Without one, first letters show. */
+/** Bank and wallet logos are square pictures in public/banks/<slug>.webp. Without one, first letters show. Browsers keep them for a week: raise ?v= after changing a picture. */
 export function MethodLogo({ method, size = 44 }: { method: Pick<Method, 'name' | 'type'>; size?: number }) {
   const [bad, setBad] = useState(false), cash = method.type === 'cash', box: CSSProperties = { width: size, height: size };
   useEffect(() => setBad(false), [method.name]);
-  if (!cash && !bad) return <img className="tl1" src={`/banks/${slug(method.name)}.webp`} alt="" width={size} height={size} loading="lazy" onError={() => setBad(true)} />;
+  if (!cash && !bad) return <img className="tl1" src={`/banks/${slug(method.name)}.webp?v=2`} alt="" width={size} height={size} loading="lazy" onError={() => setBad(true)} />;
   return <span className="tl1" aria-hidden="true" style={{ ...box, border: 0, color: '#fff', background: cash ? '#0284C7' : '#0F172A', font: `600 ${size * (cash ? 0.5 : 0.32)}px SG` }}>{cash ? '৳' : initials(method.name.replace(/ Bank.*/, ''), 3)}</span>;
 }
 export const Tag = ({ status }: { status: Status }) => <span className={`tag t-${status}`}>{statusName[status]}</span>;
