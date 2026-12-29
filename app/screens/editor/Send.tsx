@@ -45,7 +45,7 @@ export function Question({ draft, s, settings, currency, onClose }: { draft: Dra
     try {
       const v = await sendDraft(draft), next = v.nextAt ? short(dayOf(v.nextAt, edit.schedule?.zone ?? settings.sending.zone)) : '';
       onClose(); go(v.number ? `/invoices/${v.number}` : '/invoices', { replace: true });
-      toast(kind === 'fix' ? `The corrected invoice is ${none ? 'saved' : 'sent'}` : mode === 'later' ? `Scheduled. Goes out ${next}.` : mode === 'rec' ? `Recurring. Goes out ${next}.` : none ? `${v.number} is ready to share` : `${v.number} is sent${edit.paidOn ? ' as paid' : ''}`);
+      toast(kind === 'fix' ? `The corrected invoice is ${none ? 'saved' : 'on its way'}` : mode === 'later' ? `Scheduled. Goes out ${next}.` : mode === 'rec' ? `Recurring. Goes out ${next}.` : none ? `${v.number} is ready to share` : `${v.number} is on its way${edit.paidOn ? ', as paid' : ''}`);
     } catch (e) { on.current = false; setBusy(false); setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.'); }
   };
   // The second click of a double click lands beside the question; it must not close it.

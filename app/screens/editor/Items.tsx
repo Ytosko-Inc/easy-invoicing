@@ -18,7 +18,7 @@ const move = (l: Row[], from: number, to: number) => { const n = [...l], [x] = n
 type Want = { key: string; box: 'name' | 'price' | 'move' | `d${number}` } | null;
 
 const Line = memo(function Line({ l, i, last, currency, draft, orgId, want, search }: { l: Row; i: number; last: number; currency: Currency; draft: Draft; orgId: string; want: (w: Want) => void; search: () => void }) {
-  const [go, busy] = useBusy(), [kept, setKept] = useState(false), set = (x: Partial<Row>) => draft.line(l.key, x), name = l.name.trim() || `item ${i + 1}`, box = useRef<HTMLDivElement>(null), [held, setHeld] = useState(false);
+  const [go, busy] = useBusy(), [kept, setKept] = useState(false), set = (x: Partial<Row>) => draft.line(l.key, x), name = l.name.trim() || `item ${i + 1}`, amount = money(lineTotal(l), currency), box = useRef<HTMLDivElement>(null), [held, setHeld] = useState(false);
   const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); search(); } };
   const drag = (e: Pointer) => {
     if (e.button) return; e.preventDefault(); setHeld(true); const list = box.current!.parentElement!;
@@ -37,7 +37,7 @@ const Line = memo(function Line({ l, i, last, currency, draft, orgId, want, sear
       <textarea className="fi nm" rows={1} data-b="name" aria-label="Item" placeholder="What did you do?" maxLength={200} value={l.name} onChange={(e) => { setKept(false); set({ name: e.target.value.replace(/\n/g, ' ') }); }} onKeyDown={enter} />
       <span className="qt"><Box className="fi" aria-label="Quantity" inputMode="decimal" value={l.qty} read={readQty} show={showNumber} example="1.5" onChange={(qty) => set({ qty })} onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); set({ qty: step(l.qty, e.key === 'ArrowUp' ? 1 : -1) }); } else enter(e); }} /><Arrows low={l.qty <= 1} onStep={(by) => set({ qty: step(l.qty, by) })} /></span>
       <Box className="fi" data-b="price" aria-label="Price" inputMode="decimal" placeholder="0.00" value={l.price} read={readMoney} show={showMoney} example="1,250.50" onChange={(price) => set({ price })} onKeyDown={enter} />
-      <span className="amt r">{money(lineTotal(l), currency)}</span>
+      <span className={`amt r ${amount.length > 11 ? 'long' : ''}`}>{amount}</span>
       <button type="button" className="ic" aria-label={`Remove ${name}`} onClick={() => draft.lines((x) => x.filter((r) => r.key !== l.key))}>{ic.x}</button>
     </div>
     <ul>{l.details.map((d, k) => <li key={k}><input className="fi" data-b={`d${k}`} aria-label={`Detail line ${k + 1}`} placeholder="Add a detail" maxLength={200} value={d} onChange={(e) => set({ details: l.details.map((x, n) => (n === k ? e.target.value : x)) })}
