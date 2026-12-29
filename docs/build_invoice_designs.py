@@ -59,21 +59,24 @@ m = lambda v: ('-' if v<0 else '') + f'£{abs(v):,.2f}'
 sub = sum(q*p for _,_,q,p in work); disc = 200; tot = sub-disc
 def tbl(part): return '<table><thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>' + ''.join(f'<tr><td><b>{a}</b><span>{b}</span></td><td>{q}</td><td>{m(p)}</td><td>{m(q*p)}</td></tr>' for a,b,q,p in part) + '</tbody></table>'
 sumz = f'<div class="sum"><div><span>Subtotal (22 items)</span><span>{m(sub)}</span></div><div><span>Discount</span><span>{m(-disc)}</span></div><div><span>Tax (0%)</span><span>£0.00</span></div><div class="t"><span>Total due</span><span>{m(tot)}</span></div></div>'
-small = f'<div class="mini"><img src="{logo}" alt="Ytosko"><span>Example Studio</span><span class="mr"><b>INV-2026-014</b></span></div>'
 pg = lambda n,note: f'<div class="pgn"><span>{note}</span><span>Page {n} of 3</span></div>'
 wm = f'<img class="wm" src="{mark_n}" alt="">'
 P1 = f'<div class="p a">{wm}{header(wide).replace("<header>","<header class=nol>")}{line("Unpaid",RED,"Sent 29 Dec 2026","Due 12 Jan 2027",False)}<div class="three">{frm}{to}{det.replace("<dt>Currency</dt><dd>GBP</dd>", "<dt>Currency</dt><dd>GBP</dd><dt>Total due</dt><dd class=ref>" + m(tot) + "</dd>")}</div>{tbl(work[:6])}{pg(1,"Continues on page 2")}</div>'
-P2 = f'<div class="p a">{wm}{small}{tbl(work[6:17])}{pg(2,"Continues on page 3")}</div>'
-P3 = f'<div class="p a">{wm}{small}{tbl(work[17:])}<div class="end">{pay}{sumz}</div>{foot.replace("<footer>",chr(60)+"footer class=up>")}{pg(3,"ytosko@ytosko.dev")}</div>'
+P2 = f'<div class="p a">{wm}{tbl(work[6:17])}{pg(2,"Continues on page 3")}</div>'
+P3 = f'<div class="p a">{wm}{tbl(work[17:])}<div class="end">{pay}{sumz}</div>{foot.replace("<footer>",chr(60)+"footer class=up>")}{pg(3,"ytosko@ytosko.dev")}</div>'
 due = m(tot)
-B1 = f'<div class="p a top">{wm}{band("Unpaid",RED,due+" due by 12 January 2027")}{header(wide)}<div class="three">{frm}{to}{det}</div>{tbl(work[:3])}</div>'
+BD = band("Unpaid",RED,due+" due by 12 January 2027")
+det3 = det.replace("<dt>Currency</dt><dd>GBP</dd>", "<dt>Currency</dt><dd>GBP</dd><dt>Total due</dt><dd class=ref>" + due + "</dd>")
+B1 = f'<div class="p a top">{wm}{BD}{header(wide)}<div class="three">{frm}{to}{det3}</div>{tbl(work[:7])}{pg(1,"Continues on page 2")}</div>'
+B2 = P2.replace('class="p a"','class="p a top"').replace(wm,wm+BD).replace(tbl(work[6:17]),tbl(work[7:18]))
+B3 = P3.replace('class="p a"','class="p a top"').replace(wm,wm+BD).replace(tbl(work[17:]),tbl(work[18:]))
 st = (('Unpaid',RED,'Sent 29 Dec 2026','Due 12 Jan 2027',False,due+' due by 12 January 2027'),('Overdue',DARK,'Sent 29 Dec 2026','Was due 12 Jan 2027',False,due+' was due on 12 January 2027'),('Paid in full',GREEN,'Sent 29 Dec 2026','Paid 8 Jan 2027',True,due+' received on 8 January 2027'),('Cancelled',GREY,'Sent 29 Dec 2026','Cancelled 5 Jan 2027',False,'Nothing to pay'))
 S = '<div class="st">' + ''.join(f'<div>{line(k,c,l,r,f)}</div><div class="bd2">{band(k.replace(" in full",""),c,t)}</div>' for k,c,l,r,f,t in st) + '</div>'
 css += """.a header.nol{border:0;padding-bottom:22px;margin-bottom:0}.a header.nol:after{display:none}.ln{height:4px;border-radius:4px;background:#E2E8F0;position:relative;margin:0 8px}.ln i{position:absolute;left:0;top:0;height:4px;border-radius:4px}.ln u{position:absolute;top:-6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:4px solid}
 .lb{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;margin:12px 0 32px}.lb b{font-size:19px}.lb span:last-child{text-align:right}
-.band{height:46px;padding:10px 64px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:15px}.band b{color:#fff;font-size:17px}.top{padding-top:86px;height:720px}.top .band{position:absolute;inset:0 0 auto}
+.band{height:46px;padding:10px 64px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:15px}.band b{color:#fff;font-size:17px}.top{padding-top:70px}.a.top header{padding-bottom:18px;margin-bottom:28px}.top .band{position:absolute;inset:0 0 auto}
 .st{width:1632px;display:grid;grid-template-columns:794px 794px;gap:14px 44px}.st>div{background:#fff;height:92px;padding:28px 64px 0}.st>.bd2{padding:0;display:grid;align-items:center}
-.mini{display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:2px solid #E2E8F0;font-size:14px}.mini img{height:26px}.mr{margin-left:auto}.mini+table{margin-top:26px}
+.wm+table{margin-top:0}.band+table{margin-top:14px}
 .pgn{position:absolute;left:64px;right:64px;bottom:34px;display:flex;justify-content:space-between;font-size:13px}footer.up{bottom:78px}"""
-html = f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Ytosko invoice</title><style>{css}</style><div class="set">' + ''.join(f'<div class="w"><h2>{t}</h2>{h}</div>' for t,h in (('Style 1, payment line: page 1',P1),('Page 2',P2),('Page 3',P3))) + f'<div class="w"><h2>Style 2, top band</h2>{B1}</div><div class="w"><h2>Every status in both styles</h2>{S}</div></div></html>'
+html = f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Ytosko invoice</title><style>{css}</style><div class="set">' + ''.join(f'<div class="w"><h2>{t}</h2>{h}</div>' for t,h in (('Style 1, payment line: page 1',P1),('Page 2',P2),('Page 3',P3))) + ''.join(f'<div class="w"><h2>{t}</h2>{h}</div>' for t,h in (('Style 2, top band: page 1',B1),('Page 2',B2),('Page 3',B3))) + f'<div class="w"><h2>Every status in both styles</h2>{S}</div></div></html>'
 (pathlib.Path(__file__).parent/'invoice-designs.html').write_text(html, encoding='utf-8')

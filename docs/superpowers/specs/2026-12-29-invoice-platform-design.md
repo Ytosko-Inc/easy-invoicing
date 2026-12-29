@@ -98,8 +98,9 @@ methods (mobile wallets and bank accounts); time zone and default send time; inv
 ## How it is built (builder's call unless noted)
 - One Cloudflare Worker serves the app and its API at inv.ytosko.dev (own DNS record; the wildcard stays).
 - Interface: React + TypeScript + Tailwind, Ytosko brand (Space Grotesk, navy). Heavy work stays out of the 10 ms budget.
-- Database: a separate `invoice` schema in the shared Supabase project. Row security allows only the owner's user id,
-  not "any signed-in user" as the site's tables do. Anonymous access: none. The client page reads through the Worker by code.
+- Database: a separate `invoice` schema in the shared Supabase project, not reachable through Supabase's public data
+  API at all. Only the Worker connects (Cloudflare Hyperdrive, own database user limited to this schema), and it checks
+  on every request that the signed-in user is the owner. The client page reads through the Worker by code.
 - Postmark tokens: encrypted in the database with one key held as a Worker secret; never sent back to the browser
   (Settings shows only "saved" and the last 4 characters).
 - Sending uses Postmark's email API with the server token (same token as SMTP), so attachments and tracking work.
@@ -118,12 +119,12 @@ methods (mobile wallets and bank accounts); time zone and default send time; inv
   so a white logo is caught before it is used.
 - **Status display (owner's decision):** two styles, chosen when creating an invoice; the last choice is prefilled.
   Style 1 "Payment line": the line under the logos runs from Sent to Due and fills when paid. Style 2 "Top band": a
-  full-width strip with status, amount and date. Colours: Unpaid true red #E00000, Overdue dark red #8B0000, Paid green
+  full-width strip with status, amount and date, on every page, 24 px above the logos. Colours: Unpaid true red #E00000, Overdue dark red #8B0000, Paid green
   #047857, Cancelled grey #475569. It follows the current status on the online page and in PDFs downloaded later. The PDF
   attached to the first email says Unpaid and cannot change. Marking paid makes a new PDF and offers to email it as a
   receipt (off by default).
-- **Long invoices:** page 1 has the full header; later pages a slim one with the logo, client name and number. Table
-  headings repeat, an item never splits across pages, and totals stay together with How to pay on the last page. Every
+- **Long invoices:** logos, invoice number and addresses are on page 1 only (owner's decision). Later pages start with the
+  top band (style 2) or straight with the items (style 1). Table headings repeat, an item never splits across pages, and totals stay together with How to pay on the last page. Every
   page shows "Page X of Y". With more than one page, the total also appears in Details on page 1.
 - **Payment methods (owner's decision):** saved once in Settings, and each invoice attaches one. Clients pay directly.
   - Mobile wallet: bKash, Rocket or Nagad; number; account type (personal, agent, merchant); account name.
