@@ -56,17 +56,17 @@ r.post('/api/invoices', async (c) => {
   }
   const id = await db.tx(async (t) => {
     const v = (await one<{ id: string }>(t, 'insert into invoice.invoices (code, org_id, people, content, texts, first_texts, currency, total, search) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id',
-      [newCode(), org?.id ?? null, people, content, texts, s.texts, org?.currency ?? 'USD', totals(content.lines, content.discount, content.tax).total, searchOf(null, org?.name ?? '', content)]))!.id;
+      [newCode(), org?.id ?? null, people, content, texts, s.texts, from && from.total > 0 ? from.currency : org?.currency ?? 'USD', totals(content.lines, content.discount, content.tax).total, searchOf(null, org?.name ?? '', content)]))!.id;
     await addEvent(t, v, from ? `Copied from ${from.number ?? 'another draft'}` : 'Created'); return v;
   });
   return c.json(await loadToEdit(db, c.env, id, s), 201);
 });
 
 const modes: Mode[] = ['now', 'later', 'rec', 'none'];
-type Change = Partial<Record<'orgId' | 'people' | 'content' | 'texts' | 'mode' | 'schedule' | 'paidOn' | 'updatedAt', unknown>>;
+type Change = Partial<Record<'orgId' | 'people' | 'content' | 'texts' | 'mode' | 'schedule' | 'paidOn' | 'currency' | 'updatedAt', unknown>>;
 /**
  * Saves the parts that are sent along. `updatedAt` is what the editor saw last: when another tab saved something else in between, nothing
- * is written. Drafts may be unfinished; a scheduled or recurring invoice must always be ready to go out, because nobody looks at it again.
+ * is written. `currency` says that the prices are in the organization's currency; without it they stay in the one they were typed in. Drafts may be unfinished; a scheduled or recurring invoice must always be ready to go out, because nobody looks at it again.
  */
 async function save(c: Ctx) {
   const db = c.var.db, b = await body<Change>(c), id = c.req.param('id')!, s = await loadSettings(db);
@@ -80,13 +80,14 @@ async function save(c: Ctx) {
     const mode = b.mode === undefined ? v.mode : (b.mode as Mode), schedule = b.schedule === undefined ? v.schedule : checkSchedule(b.schedule), paidOn = b.paidOn === undefined ? v.paid_first : b.paidOn;
     if (!modes.includes(mode)) throw new Oops('Choose when it goes out'); if (waiting && mode !== 'later' && mode !== 'rec') throw new Oops('Choose a day for this invoice, or send it now');
     if (paidOn !== null && (!isDay(paidOn) || paidOn > s.today)) throw new Oops('The date paid can not be in the future'); if (paidOn && mode === 'rec') throw new Oops('A recurring invoice can not be paid already');
+    const total = totals(content.lines, content.discount, content.tax).total, currency = org && (b.currency === org.currency || !total) ? org.currency : v.currency;
     // The day stays when only the words changed, also after "Skip the next one".
     let status = v.status, next = v.next_at; const last = waiting ? await lastRun(t, v.id) : null;
     if (waiting && (b.schedule !== undefined || b.mode !== undefined)) { status = mode === 'rec' ? 'recurring' : 'scheduled'; const day = schedule && nextSend(schedule, { last, runs: v.runs }); next = day ? at(day, schedule!.time, schedule!.zone) : null; }
     const saved = await one<{ updated_at: string }>(t, `update invoice.invoices set org_id = $2, people = $3, content = $4, texts = $5, mode = $6, schedule = $7, paid_first = $8, currency = $9, total = $10, search = $11, status = $12, next_at = $13, updated_at = greatest(clock_timestamp(), updated_at + interval '1 millisecond')
       where id = $1 and ($14::timestamptz is null or date_trunc('milliseconds', updated_at) = $14::timestamptz
         or (org_id is not distinct from $2 and people = $3 and content = $4 and texts = $5 and mode = $6 and schedule is not distinct from $7 and paid_first is not distinct from $8)) returning updated_at`,
-      [v.id, orgId, people, content, texts, mode, schedule, paidOn, org?.currency ?? v.currency, totals(content.lines, content.discount, content.tax).total, searchOf(v.number, org?.name ?? '', content), status, next, typeof b.updatedAt === 'string' && !Number.isNaN(Date.parse(b.updatedAt)) ? b.updatedAt : null]);
+      [v.id, orgId, people, content, texts, mode, schedule, paidOn, currency, total, searchOf(v.number, org?.name ?? '', content), status, next, typeof b.updatedAt === 'string' && !Number.isNaN(Date.parse(b.updatedAt)) ? b.updatedAt : null]);
     if (!saved) throw new Oops('This invoice was changed in another tab or on another device', 409);
     if (waiting) {
       const now = (await loadInvoice(t, c.env, { id: v.id }, s))!, [gap] = missing({ ...now, orgId, myName: s.profile.name, last, runs: v.runs });

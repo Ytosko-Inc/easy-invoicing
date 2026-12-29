@@ -5,7 +5,7 @@ import type { Currency, Item } from '../../../shared/types';
 import { api, refresh } from '../../api';
 import { ItemPicker } from '../../pickers/ItemPicker';
 import { ic } from '../../ui/icons';
-import { Arrows, toast, useBusy } from '../../ui/ui';
+import { Arrows, oops, toast, useBusy } from '../../ui/ui';
 import { Box } from './Box';
 import { fine } from './Client';
 import { newRow, type Draft, type Row, type State } from './draft';
@@ -61,7 +61,7 @@ export function ItemsTab({ draft, s, currency, back, next }: { draft: Draft; s: 
   const pick = (t: Item) => { const l = draft.now().edit.content.lines.find((x) => same(x, t)); if (l) { draft.line(l.key, { qty: Math.min(most.qty, Math.round((l.qty + 1) * 1000) / 1000) }); show(l.key); return; } const r = newRow({ name: t.name, details: t.details.length ? [...t.details] : [''], price: t.price }, false); if (put(r)) show(r.key); };
   const onStep = (t: Item, by: 1 | -1) => { const l = draft.now().edit.content.lines.find((x) => same(x, t)); if (!l) return; const qty = Math.round((l.qty + by) * 1000) / 1000; if (qty <= 0) draft.lines((x) => x.filter((r) => r !== l)); else draft.line(l.key, { qty }); };
   return <div ref={all} className="items">
-    {s.priced && <div className="need row"><span>These prices were in {currencies[s.priced].name}. Now they are in {currencies[currency].name}, and nothing was converted. Check them.</span><button type="button" className="btn sp" onClick={draft.checked}>They are right</button></div>}
+    {s.priced && <div className="need row"><span>These prices were in {currencies[s.priced].name}. Now they are in {currencies[currency].name}, and nothing was converted. Check them.</span><button type="button" className="btn sp" onClick={() => void draft.checked().catch(oops)}>They are right</button></div>}
     <div className="led"><div className="hd" aria-hidden="true"><span>Item</span><span>Qty</span><span>Price</span><span className="r">Amount</span></div>{lines.map((l, i) => <Line key={l.key} l={l} i={i} last={lines.length - 1} currency={currency} draft={draft} orgId={orgId} want={want} search={search} />)}</div>
     <div className="addbar">
       <ItemPicker orgId={orgId} currency={currency} placeholder={n ? `Add an item: search ${n.toLocaleString('en-US')} saved, or type a new one` : 'Add an item: type its name'} onPick={pick} onStep={onStep} onInvoice={(t) => lines.find((l) => same(l, t))?.qty ?? 0}

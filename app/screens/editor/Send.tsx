@@ -18,7 +18,7 @@ export async function sendDraft(d: Draft): Promise<Invoice> {
   const { edit } = d.now(), { people, content, texts } = edit, before = d.savedAt, json = d.kind === 'fix' ? { correction: { people, content, texts } } : d.kind === 'waiting' ? { mode: edit.mode } : {};
   let v: Invoice;
   try { v = await api<Invoice>(`/invoices/${d.v.id}/send`, { json }); } catch (e) {
-    const unsure = !(e instanceof ApiError) || e.status === 0 || e.status === 409 || e.status >= 500, now = unsure ? await api<InvoiceToEdit>(`/invoices/${d.v.id}`).catch(() => null) : null;
+    const unsure = !(e instanceof ApiError) || e.status === 0 || (e.status === 409 && d.kind !== 'fix') || e.status >= 500, now = unsure ? await api<InvoiceToEdit>(`/invoices/${d.v.id}`).catch(() => null) : null;
     if (!now || !went(d, before, now)) throw e; v = now;
   }
   d.done(); void refresh('/invoices', '/orgs', '/overview'); return v;

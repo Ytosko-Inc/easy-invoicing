@@ -37,6 +37,7 @@ export function gapsOf(d: Draft, s: State, settings: Settings, paper: PaperData,
   const { edit } = s, mode = d.kind === 'fix' ? (d.v.noEmail ? 'none' : 'now') : edit.mode, same = edit.schedule === d.v.schedule && edit.mode === d.v.mode;
   // A running recurring invoice that is finished may still get a new text.
   const out: (Gap & { to?: string })[] = missing({ ...edit, mode: d.kind === 'waiting' && same ? 'now' : mode, paper, myName: settings.profile.name, last: d.v.lastRun, runs: d.v.runs });
+  if (s.priced) out.push({ step: 'items', text: 'Check the prices' });
   if (methods && edit.content.methodId && !methods.some((m) => m.id === edit.content.methodId)) out.push({ step: 'settings', text: `You removed ${paper.method?.name ?? 'this payment method'}. Choose another one.` });
   if (mode !== 'none' && labelOf(d, s) !== 'Save changes' && (!settings.keys.server || !settings.sending.domain)) out.push({ step: 'settings', to: '/settings/sending', text: settings.keys.server ? 'Choose your sending domain' : 'Connect Postmark first' });
   return out;
