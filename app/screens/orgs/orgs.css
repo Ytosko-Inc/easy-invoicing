@@ -1,0 +1,13 @@
+/* only what the shared styles don't have */
+.oc:hover .bn,.oc:focus-visible .bn{background:var(--desk2)}.oc .bn .lw{height:44px;width:auto;max-width:76%;object-fit:contain}.oc .tx>*{min-width:0;overflow-wrap:anywhere}
+.oh .lw{object-fit:contain;object-position:left}.oh .row{flex:1 1 auto}
+.tabs{flex-wrap:wrap;gap:12px;margin-bottom:26px}.tabs .row{flex-wrap:nowrap}.addnew{margin-bottom:24px}.addnew .abox{margin:0}td>.abox{margin:0}
+.who>span{min-width:0;overflow-wrap:anywhere}.lst td{overflow-wrap:anywhere}.lst .acts{width:96px;white-space:nowrap}.lst .amt{white-space:nowrap}.bad{color:#B80000;font-weight:600}
+.imp{width:760px;max-width:100%}.imp .scr{max-height:min(420px,50vh);overflow:auto;margin-top:16px}.imp td{padding:8px 12px;overflow-wrap:anywhere}.imp th{position:sticky;top:0;background:#fff}
+@media(max-width:1180px){.tabs .row{width:100%}.tabs .row .srch{flex:1;width:auto}}
+@media(max-width:760px){
+  .oh{flex-wrap:wrap;padding:20px;gap:18px}.oh .lw{max-width:100%}.oh .r{margin:0;text-align:left}
+  .tabs .row{flex-wrap:wrap}.tabs .row .srch{flex:1 1 100%}.tabs .row .btn{flex:1}
+  .lst thead{display:none}.lst tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.lst td{border:0;padding:0 6px 0 0}.lst td[colspan]{grid-column:1/-1;padding:0}.lst .wide{grid-column:1;grid-row:2}.lst .acts{width:auto;padding:0}.lst td:has(.who)+.wide{padding-left:51px}.lst td{height:auto!important}
+  .tabs .seg button{padding:6px 9px;font-size:14px}
+}

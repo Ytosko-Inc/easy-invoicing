@@ -13,6 +13,6 @@ export async function body<T = Record<string, unknown>>(c: Ctx): Promise<T> { tr
 
 /** Short text from a form: trimmed, no control characters, not too long. */
 export const str = (x: unknown, max = 200) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
-export const isEmail = (x: string) => x.length < 255 && /^[^\s@,<>"]+@[^\s@,<>"]+\.[^\s@,<>"]+$/.test(x);
+export { isEmail } from '../shared/email';
 export const isId = (x: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 export const pageOf = (c: Ctx, max = 50) => ({ q: str(c.req.query('q'), 80), page: Math.max(1, Math.min(10000, parseInt(c.req.query('page') ?? '') || 1)), size: Math.max(1, Math.min(max, parseInt(c.req.query('size') ?? '') || 10)) });
