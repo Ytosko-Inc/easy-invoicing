@@ -45,7 +45,7 @@ test('a new installation shows three steps instead of charts', async () => {
 });
 test('open problems show on top with a link; without that part of the API there are none', async () => {
   open(); await screen.findByText('Latest invoices'); expect(screen.queryByText(/need/)).toBeNull(); document.body.innerHTML = ''; queries.clear();
-  alerts = [{ invoiceId: 'a', number: 'INVEXS2026001', text: 'Email not delivered' }]; open(); expect(await screen.findByText('1 invoice needs you')).toBeTruthy(); expect(screen.getByRole('link', { name: 'INVEXS2026001' }).getAttribute('href')).toBe('/invoices/INVEXS2026001');
+  alerts = [{ key: 'a', invoiceId: 'a', number: 'INVEXS2026001', link: '/invoices/INVEXS2026001', text: 'Email not delivered' }]; open(); expect(await screen.findByText('1 invoice needs you')).toBeTruthy(); expect(screen.getByRole('link', { name: 'INVEXS2026001' }).getAttribute('href')).toBe('/invoices/INVEXS2026001');
 });
 test('says when rates are an estimate, and names their source only when rates are used', async () => {
   answer = { converted: true, rateDay: '2026-12-29', estimated: true, missing: ['INR'] }; open();

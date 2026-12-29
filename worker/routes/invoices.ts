@@ -3,13 +3,14 @@ import { emptyContent, nameOf } from '../../shared/defaults';
 import { sameMail } from '../../shared/mail/values';
 import { totals } from '../../shared/money';
 import { missing, nextSend } from '../../shared/ready';
-import type { Content, Day, InvoiceToEdit, MailKind, Mode, People, Person, Settings, Texts } from '../../shared/types';
+import type { Content, InvoiceToEdit, MailKind, Mode, People, Person, Settings, Texts } from '../../shared/types';
 import { checkContent, checkPeople, checkSchedule, checkTexts, searchOf } from '../content';
 import { one, type Db } from '../db';
 import type { Env } from '../env';
 import { Oops, body, isId, need, routes, type Ctx } from '../http';
 import { loadInvoice, loadSettings, newCode, type InvoiceDb } from '../load';
 import { addEvent } from '../queue';
+import { lastRun } from '../send';
 
 const r = routes();
 export default r;
@@ -17,7 +18,6 @@ export default r;
 type Row = InvoiceDb & { first_texts: Texts | null; updated_at: string };
 const what = 'This invoice', nobody: People = { to: [], cc: [], bcc: [] };
 const rowOf = async (db: Db, id: string) => need(await one<Row>(db, `select * from invoice.invoices where ${isId(id) ? 'id' : 'number'} = $1`, [id]), what);
-const lastRun = async (db: Db, id: string) => (await one<{ day: Day | null }>(db, 'select max(plan_day) as day from invoice.invoices where plan_id = $1', [id]))!.day;
 
 export async function loadToEdit(db: Db, env: Pick<Env, 'APP_URL'>, id: string, settings?: Settings): Promise<InvoiceToEdit> {
   const row = await rowOf(db, id), [v, last] = await Promise.all([loadInvoice(db, env, { id: row.id }, settings), lastRun(db, row.id)]);

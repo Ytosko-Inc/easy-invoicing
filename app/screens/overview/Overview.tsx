@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import type { Alert } from '../../../shared/alerts';
 import { addDays, isDay, monthName, nice, ruleText, short } from '../../../shared/dates';
 import { currencies, isCurrency, money } from '../../../shared/money';
 import { shows, type NextRow, type Overview as Data, type OverviewRow, type Show } from '../../../shared/overview';
@@ -78,7 +79,7 @@ const Next = ({ rows }: { rows: NextRow[] }) => <section aria-labelledby="ovn"><
 
 /** Invoices that need the owner: not delivered, failed, not sure if sent. */
 function Problems() {
-  const { data } = useGet<{ invoiceId: string; number: string | null; text: string }[]>('/alerts'), [all, setAll] = useState(false), list = Array.isArray(data) ? data : []; if (!list.length) return null;
-  const more = list.length - 3; const rows = (all || more <= 0 ? list : list.slice(0, 3)).map((x, i) => <li key={`${x.invoiceId}${i}`}><Link to={`/invoices/${x.number ?? `${x.invoiceId}/edit`}`}>{x.number ?? 'Invoice'}</Link> <span>{x.text}</span></li>);
+  const { data } = useGet<Alert[]>('/alerts'), [all, setAll] = useState(false), list = Array.isArray(data) ? data : []; if (!list.length) return null;
+  const more = list.length - 3; const rows = (all || more <= 0 ? list : list.slice(0, 3)).map((x) => <li key={x.key}><Link to={x.link}>{x.number ?? 'Invoice'}</Link> <span>{x.text}</span></li>);
   return <section className="fix" aria-labelledby="fix"><h2 id="fix">{list.length === 1 ? '1 invoice needs you' : `${list.length} invoices need you`}</h2><ul>{rows}</ul>{more > 0 && <button type="button" className="lnk" onClick={() => setAll(!all)}>{all ? 'Show less' : `Show ${more} more`}</button>}</section>;
 }
