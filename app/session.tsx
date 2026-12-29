@@ -15,7 +15,11 @@ export function supabase() {
     return s;
   }).catch((e) => { client = null; if (state === 'loading' || state === 'offline') set('offline'); throw e; }));
 }
-export const token = async () => (await (await supabase()).auth.getSession()).data.session?.access_token ?? null;
+/** Null when signed out. Without a connection to Supabase the session can't be renewed for a moment; that is not the same as being signed out. */
+export async function token(): Promise<string | null> {
+  const { data, error } = await (await supabase()).auth.getSession(); if (error?.name === 'AuthRetryableFetchError') throw new Error('No connection. Check your internet and try again.');
+  return data.session?.access_token ?? null;
+}
 export async function signIn(email: string, password: string): Promise<string | null> {
   const { auth } = await supabase(); checking = true;
   try {
