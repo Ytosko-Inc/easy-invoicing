@@ -4,7 +4,7 @@ import type { Day, Line, Mail, MailKind, PaperData } from '../types';
 import { esc, plain, tidy } from './clean';
 
 /** The words that fill in by themselves, with the names the owner sees. In a text they are written {{person}}. */
-export const fieldNames = { person: 'First name', organization: 'Organization', items: 'Items', number: 'Invoice number', amount: 'Total', due_date: 'Due date', paid_date: 'Date paid', amount_received: 'Amount received', amount_left: 'Amount left', month: 'Month', link: 'Link', my_name: 'Your name' };
+export const fieldNames = { person: 'First name', organization: 'Organization', items: 'Items', number: 'Invoice number', amount: 'Total', due_date: 'Due date', paid_date: 'Date paid', amount_received: 'Amount received', amount_left: 'Amount left', month: 'Month', link: 'Invoice link', my_name: 'Your name' };
 export type Field = keyof typeof fieldNames;
 export type Values = Partial<Record<Field, string>>;
 export const isField = (x: string): x is Field => Object.hasOwn(fieldNames, x);

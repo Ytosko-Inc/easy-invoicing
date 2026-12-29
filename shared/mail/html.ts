@@ -17,8 +17,8 @@ function facts({ kind, paper: p, values: v }: MailData) {
   const t = totals(p.lines, p.discount, p.tax), left = Math.max(0, t.total - p.received), paid = kind === 'pre' || kind === 'paid', cancelled = kind === 'cancelled';
   const status: keyof typeof colors = paid ? 'paid' : cancelled ? 'cancelled' : kind === 'part' ? 'part' : p.status === 'overdue' || p.status === 'part' ? p.status : 'unpaid', open = !paid && !cancelled, some = open && p.received > 0;
   const side = paid ? v.paid_date ?? '' : cancelled ? 'Nothing to pay' : kind === 'part' ? `${money(left, p.currency)} left` : v.due_date ? `${status === 'overdue' ? 'Was due' : 'Due'} ${v.due_date}` : '';
-  const named = p.lines.filter((l) => l.name.trim()), rows: { name: string; qty?: number; amount?: number }[] = named.slice(0, 5).map((l) => ({ name: l.name, qty: l.qty, amount: lineTotal(l) }));
-  if (named.length > 5) rows.push({ name: `and ${named.length - 5} more, all in the PDF` });
+  const named = p.lines.filter((l) => l.name.trim()), rows: { name: string; qty?: number; amount?: number }[] = named.slice(0, named.length === 6 ? 6 : 5).map((l) => ({ name: l.name, qty: l.qty, amount: lineTotal(l) }));
+  if (named.length > 6) rows.push({ name: `and ${named.length - 5} more, all in the PDF` });
   if (t.discount) rows.push({ name: `Discount${p.discount?.kind === 'percent' ? ` ${p.discount.value}%` : ''}`, amount: -t.discount });
   if (p.tax) rows.push({ name: `${p.tax.name} ${p.tax.percent}%`, amount: t.tax });
   if (some) rows.push({ name: 'Received', amount: -p.received });
@@ -45,7 +45,8 @@ export function mailHtml(x: MailData): string {
 </td></tr>`;
   const items = !mail.show.items ? '' : `<tr><td class="pad" style="padding:8px 28px 0">
 <table ${T} class="items" width="100%" bgcolor="#F1F6FA" style="background:#F1F6FA;border-radius:10px"><tr><td style="padding:12px 20px 18px"><table ${T} width="100%">${f.rows.map((r) => (r.amount === undefined ? `<tr><td colspan="2" style="${cell};color:${soft}">${esc(r.name)}</td></tr>`
-    : `<tr><td style="${cell};color:${ink};word-break:break-word">${esc(r.name)}${r.qty !== undefined && r.qty !== 1 ? ` <span style="color:${soft}">x ${r.qty}</span>` : ''}</td><td align="right" valign="top" style="${cell};padding-left:16px;color:${ink};white-space:nowrap">${money(r.amount, p.currency)}</td></tr>`)).join('')}<tr><td style="${F}font-size:15px;line-height:26px;font-weight:bold;color:${ink};padding-top:14px">${f.label}</td><td align="right" style="${F}font-size:22px;line-height:26px;font-weight:bold;color:${f.cancelled ? `${soft};text-decoration:line-through` : ink};padding:14px 0 0 16px;white-space:nowrap">${f.amount}</td></tr></table></td></tr></table>
+    : `<tr><td style="${cell};color:${ink};word-break:break-word">${esc(r.name)}${r.qty !== undefined && r.qty !== 1 ? ` <span style="color:${soft}">x ${r.qty}</span>` : ''}</td><td align="right" valign="top" style="${cell};padding-left:16px;color:${ink};white-space:nowrap">${money(r.amount, p.currency)}</td></tr>`)).join('')}</table>
+<table ${T} width="100%"><tr><td style="${F}font-size:15px;line-height:26px;font-weight:bold;color:${ink};padding-top:14px">${f.label}</td><td align="right" style="${F}font-size:22px;line-height:26px;font-weight:bold;color:${f.cancelled ? `${soft};text-decoration:line-through` : ink};padding:14px 0 0 16px;white-space:nowrap">${f.amount}</td></tr></table></td></tr></table>
 </td></tr>`;
   const button = !mail.show.frame ? '' : `<tr><td class="pad" style="padding:20px 28px 26px"><table ${T}><tr><td bgcolor="${ink}" style="background:${ink};border-radius:8px;mso-padding-alt:12px 22px"><a href="${esc(p.link)}" style="display:inline-block;padding:12px 22px;${F}font-size:15px;line-height:20px;font-weight:bold;color:#FFFFFF;text-decoration:none">${f.button}</a></td></tr></table></td></tr>`;
 
@@ -63,7 +64,7 @@ export function mailHtml(x: MailData): string {
 <style>
 :root{color-scheme:light only}
 body{margin:0;padding:0;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
-@media (max-width:480px){
+@media (max-width:440px){
 .edge{padding:0!important}
 .pad{padding-left:18px!important;padding-right:18px!important}
 .sig>table,.sig>table>tbody,.sig>table>tbody>tr,.sig>table>tbody>tr>td{display:block!important}
