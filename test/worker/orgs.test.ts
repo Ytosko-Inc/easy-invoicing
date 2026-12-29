@@ -74,7 +74,7 @@ test('the list: used recently first, by name, by what they owe in any currency, 
   expect([p.rows.map((r) => r.name), p.recent, p.total]).toEqual([['Birch', 'Alder', 'Cedar Alder'], 1, 3]);
   expect(p.rows[0]).toMatchObject({ invoices: 3, paid: 5_000, unpaid: 9_000 }); expect(p.rows[1]).toMatchObject({ city: 'Dhaka', unpaid: 800_000, paid: 200_000 });
   expect(await names('/orgs?sort=name')).toEqual(['Alder', 'Birch', 'Cedar Alder']);
-  expect(await names('/orgs?sort=owes')).toEqual(['Alder', 'Birch', 'Cedar Alder']);
+  expect(await names('/orgs?sort=owes')).toEqual(['Birch', 'Alder', 'Cedar Alder']); // without rates only dollars can be compared
   await db.q(`insert into invoice.rates values ('2020-01-01', '{"USD":1,"BDT":1,"GBP":1}'), ('2026-12-01', '{"USD":1,"BDT":125,"GBP":0.78}')`);
   expect(await names('/orgs?sort=owes')).toEqual(['Cedar Alder', 'Birch', 'Alder']);
   expect(await names('/orgs?q=alder')).toEqual(['Alder', 'Cedar Alder']); expect(await names('/orgs?q=bir')).toEqual(['Birch']);

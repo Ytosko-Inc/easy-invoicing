@@ -1,4 +1,5 @@
 import { isZone } from '../../shared/dates';
+import { clean } from '../../shared/mail/clean';
 import { kindName } from '../../shared/mail/texts';
 import type { Mail } from '../../shared/types';
 import { savePicture } from '../files';
@@ -22,9 +23,10 @@ const list = (max: number, what: string, one: (x: Record<string, unknown>) => ob
 const named: Check = (x) => { const o = object(x), url = link(o.url); return { text: str(o.text, 80) || url.replace(/^https:\/\//, ''), url }; };
 
 function mail(x: unknown, name: string): Mail {
-  const o = object(x), show = object(o.show), subject = str(o.subject, 300), html = typeof o.body === 'string' ? o.body.trim() : '';
+  const o = object(x), show = object(o.show), subject = str(o.subject, 300), raw = typeof o.body === 'string' ? o.body.trim() : '';
+  if (raw.length > 60_000) throw new Oops(`"${name}" is too long`);
+  const html = clean(raw);
   if (!subject || !html.replace(/<[^>]*>|&nbsp;|\s/g, '')) throw new Oops(`"${name}" needs a subject and a message`);
-  if (html.length > 60_000) throw new Oops(`"${name}" is too long`);
   return { subject, body: html, show: { frame: show.frame !== false, items: show.items !== false, signature: show.signature !== false } };
 }
 /** One check for each field. A request may hold only some fields; the others stay as they are. */
