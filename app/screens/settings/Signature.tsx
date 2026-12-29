@@ -3,7 +3,7 @@ import { api } from '../../api';
 import { ic } from '../../ui/icons';
 import { SaveRow, choosePicture, useBusy } from '../../ui/ui';
 import { usePart } from './draft';
-import { SignaturePreview } from './standins';
+import { signatureHtml } from '../../../shared/mail/signature';
 
 const keys = ['name', 'line', 'email', 'picture', 'phones', 'booking', 'website', 'icons'] as const;
 export default function SignatureTab({ s }: { s: Settings }) {
@@ -23,6 +23,6 @@ export default function SignatureTab({ s }: { s: Settings }) {
     <h2>Icons</h2>{v.icons.map((x, i) => <div className="ph icons" key={i}><label className="ck"><input type="checkbox" checked={x.on} onChange={(e) => icon(i, { on: e.target.checked })} aria-label={`Show ${x.name || 'this icon'}`} />{x.picture ? <img src={x.picture} width={19} height={19} alt="" /> : <i />}</label>{cell('Name', x.name, (name) => icon(i, { name }))}{cell('Address', x.url, (url) => icon(i, { url }), 'Address, https://')}{cell('Picture address', x.picture, (p) => icon(i, { picture: p }), 'Picture address, https://')}<button type="button" className="ic" aria-label={`Remove ${x.name || 'this icon'}`} onClick={() => icon(i)}>{ic.x}</button></div>)}
     {v.icons.length < 12 && <button type="button" className="lnk" onClick={() => g.set({ icons: [...v.icons, { name: '', url: '', picture: '', on: true }] })}>Add icon</button>}
     <div className="row" style={{ marginTop: 28 }}><SaveRow label="Save signature" changed={changed} onSave={() => g.save(...keys)} extra={changed && <button type="button" className="btn" onClick={() => g.undo(...keys)}>{ic.undo}Undo my changes</button>} /></div>
-  </div><div className="desk2"><div className="mail" style={{ padding: 28 }}><p style={{ marginBottom: 18 }}>Thank you,</p><SignaturePreview value={v} /></div>
+  </div><div className="desk2"><div className="mail" style={{ padding: 28 }}><p style={{ marginBottom: 18 }}>Thank you,</p>{/* The builder escapes every value and checks every address. */}<div dangerouslySetInnerHTML={{ __html: signatureHtml(v, location.origin) }} className="sigbox" /></div>
     <p className="mut" style={{ marginTop: 16 }}>It goes at the end of every email from this app. The signature in your own email app stays as it is.</p></div></div>;
 }

@@ -11,13 +11,11 @@ const listeners = new Set<() => void>(), tell = () => listeners.forEach((f) => f
 export function toast(text: string) { message = text; shown = true; tell(); clearTimeout(timer); timer = window.setTimeout(() => { shown = false; tell(); }, Math.max(2800, text.length * 60)); }
 /** For catch: shows the error's own sentence. */
 export const oops = (e: unknown) => toast(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+/** Shown in the browser's top layer, so it stays above an open dialog and stays when that dialog closes. */
 export function Toast() {
-  const s = useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => `${shown ? 1 : 0}${message}`);
-  const box = <div id="toast" role="status" className={s[0] === '1' ? 'on' : ''}>{s.slice(1)}</div>;
-  // An open dialog covers the page, so the message goes inside it.
-  const [host, setHost] = useState<Element | null>(null);
-  useEffect(() => { const open = [...document.querySelectorAll('dialog[open]')]; setHost(open[open.length - 1] ?? null); }, [s]);
-  return host ? createPortal(box, host) : box;
+  const s = useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => `${shown ? 1 : 0}${message}`), ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { const t = ref.current!; if (s[0] === '1') { t.hidePopover?.(); t.showPopover?.(); } }, [s]);
+  return <div id="toast" ref={ref} popover="manual" role="status" className={s[0] === '1' ? 'on' : ''}>{s.slice(1)}</div>;
 }
 
 /* ---------- dialog and menu ---------- */
@@ -97,9 +95,10 @@ export function Avatar({ name, picture, size = 38 }: { name: string; picture?: s
   if (picture) return <img className="av" src={picture} alt="" width={size} height={size} style={{ objectFit: 'cover' }} />;
   return <span className="av" aria-hidden="true" style={{ width: size, height: size, fontSize: Math.max(11, size * 0.36), background: pick(name || '?') }}>{initials(name || '?', 2)}</span>;
 }
-/** The organization's logo in a square; its first letters when it has none. */
+/** The organization's logo in a square. A very wide logo can't be read that small, so then its first letters show. */
 export function OrgLogo({ org, size = 40 }: { org: Pick<Org, 'name' | 'logo'> | null; size?: number }) {
-  if (org?.logo) return <img className="tl1" src={org.logo} alt="" width={size} height={size} style={{ objectFit: 'contain', padding: size * 0.1 }} />;
+  const [wide, setWide] = useState<string | null>(null), logo = org?.logo;
+  if (logo && wide !== logo) return <img className="tl1" src={logo} alt="" width={size} height={size} style={{ objectFit: 'contain', padding: size * 0.1 }} onError={() => setWide(logo)} onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > i.naturalHeight * 2) setWide(logo); }} />;
   return <span className="tl1" aria-hidden="true" style={{ width: size, height: size, border: 0, color: '#fff', background: pick(org?.name || '?'), font: `600 ${size * 0.36}px SG` }}>{initials(org?.name || '?', 2)}</span>;
 }
 export const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -7,7 +7,8 @@ import { signOut, supabase, useSession } from './session';
 import { ic, type IconName } from './ui/icons';
 import { Avatar, Loading, Menu, Toast } from './ui/ui';
 
-const nav: [string, IconName, string][] = [['/overview', 'chart', 'Overview'], ['/invoices', 'doc', 'Invoices'], ['/organizations', 'org', 'Organizations'], ['/payment-methods', 'card', 'Payment methods'], ['/settings', 'cog', 'Settings']];
+/** Address, icon, name, and a shorter name for the phone menu. */
+const nav: [string, IconName, string, string?][] = [['/overview', 'chart', 'Overview'], ['/invoices', 'doc', 'Invoices'], ['/organizations', 'org', 'Organizations', 'Clients'], ['/payment-methods', 'card', 'Payment methods', 'Payments'], ['/settings', 'cog', 'Settings']];
 
 export default function Shell() {
   const session = useSession(), entered = useRef(false), { pathname } = useLocation(), go = useNavigate();
@@ -28,8 +29,8 @@ function Frame({ path, go }: { path: string; go: (to: string) => void }) {
     <aside>
       <Link to="/overview" className="home" aria-label={brand.appName}><img src={brand.logo} alt="" /></Link>
       <Link to="/invoices/new" className="mk">{ic.plus}New invoice</Link>
-      {nav.map(([to, icon, name]) => <NavLink key={to} to={to} className="nav">{ic[icon]}<span>{name}</span></NavLink>)}
-      <div className="own"><Menu className="me" label="Your account" button={<><Avatar name={profile?.name || profile?.email || '?'} picture={profile?.picture} /><span><b>{profile?.name || 'Your name'}</b><small>{profile?.email}</small></span></>}>
+      {nav.map(([to, icon, name, less]) => <NavLink key={to} to={to} className="nav">{ic[icon]}<span className={less ? 'big' : ''}>{name}</span>{less && <span className="small" aria-hidden="true">{less}</span>}</NavLink>)}
+      <div className="own"><Menu className="me" label="Your account" button={<><Avatar name={profile?.name || profile?.email || '?'} picture={profile?.picture} /><span className="big"><b>{profile?.name || 'Your name'}</b><small>{profile?.email}</small></span><span className="small" aria-hidden="true">Account</span></>}>
         {(close) => <><button type="button" onClick={() => { close(); go('/settings/profile'); }}>{ic.user}Your profile</button><button type="button" onClick={() => { close(); go('/settings/business'); }}>{ic.cog}Settings</button><button type="button" onClick={() => { close(); void signOut(); }}>{ic.out}Log out</button></>}
       </Menu></div>
     </aside>

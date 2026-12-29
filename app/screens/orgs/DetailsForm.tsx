@@ -4,7 +4,7 @@ import { currencies, money } from '../../../shared/money';
 import type { Address, Currency, Org } from '../../../shared/types';
 import { qs, useGet } from '../../api';
 import { useBusy } from '../../ui/ui';
-import AddressFields from './AddressFields';
+import { AddressFields } from '../../ui/Address';
 import Unsaved from './Unsaved';
 import { unitIdeas } from './unit';
 import './orgs.css';

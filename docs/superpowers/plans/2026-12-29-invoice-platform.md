@@ -74,6 +74,17 @@ Test login: `owner@example.com` / `easy-invoicing` (local only). You may type it
 **Webhook (6):** `POST /api/postmark/:secret`.
 **Writing help (3):** `POST /api/write` `{ kind, wish }` -> `Mail`.
 
+## Round 2: what is there now, and who calls what
+- Pickers and `NewPersonForm` in `app/pickers`, `InvoiceView` in `app/invoice`, `MailEditor`, `MailPreview` and `HelpMeWrite` in `app/mail`, `mailValues`, `mailProblem`,
+  `mailHtml`, `mailText`, `clean` in `shared/mail`, `makePdf` and `PdfBusy` in `worker/pdf.ts`, `send` in `worker/postmark.ts`, `readSecret` in `worker/secrets.ts`. Each has its use in a comment.
+- `worker/send.ts` has the agreed signatures of `sendInvoice` and `kick`; session 6 fills them in, sessions 5 and 7 call them.
+- **Session 5** creates, saves, reads, duplicates and deletes invoices, and keeps `total`, `currency` and `search` right on every save (`search` = lowercased number, organization name, PO and item names).
+- **Session 7**, `POST /api/invoices/actions`: `paid { date, amount?, methodId?, full?, mail: Mail | null }` (no amount = all that is left; `full` = the missing part is bank fees), `undo`,
+  `refund { date, amount }`, `remind { mail }`, `again { mail?, email? }` (`email` corrects a bounced address), `overdue`, `cancel { mail: Mail | null }`, `stop`, `pause`, `skip`, `now`. Answer: `{ done: n, skipped: n, invoice? }`.
+- **Emails are always queued** with `queueMail` in the same transaction as the change, then `kick(c)`. Keys: `sent:<invoice>:<revision>`, `paid:<payment>`, `part:<payment>`, `remind:<invoice>:<minute>`, `again:<invoice>:<minute>`, `cancelled:<invoice>`.
+- **Raise `revision`** with every change a client can see, so the PDF is made again.
+- **Locally** use Postmark's own test key `POSTMARK_API_TEST` as the server key: Postmark accepts everything and sends nothing.
+
 ## Things that must never happen
 1. Two emails, or two numbers, for one send (double click, retry, overlapping cron).
 2. A sent invoice changing because an organization, item, method, business detail or email text changed later.
