@@ -7,7 +7,9 @@ import { bindings, defineConfig, triggers } from 'cf/config';
  */
 const live = !!process.env.DEPLOY, own = live ? JSON.parse(readFileSync('deploy.json', 'utf8')) : {};
 const local = !live && existsSync('.dev.vars') ? Object.fromEntries([...readFileSync('.dev.vars', 'utf8').matchAll(/^(\w+)="(.*)"\r?$/gm)].map((m) => [m[1]!, bindings.text(m[2]!)])) : {};
-const values = live ? { SUPABASE_URL: bindings.text(own.supabaseUrl), SUPABASE_KEY: bindings.text(own.supabaseKey), OWNER_EMAIL: bindings.text(own.ownerEmail ?? ''), OWNER_ID: bindings.text(own.ownerId ?? ''), APP_URL: bindings.text(own.appUrl), ENCRYPTION_KEY: bindings.secret(), WEBHOOK_SECRET: bindings.secret() } : local;
+/** Links are made as `appUrl` + `/i/...`, so a slash at the end would break every link in every email. */
+const address = (x: string) => bindings.text(x.replace(/\/+$/, ''));
+const values = live ? { SUPABASE_URL: address(own.supabaseUrl), SUPABASE_KEY: bindings.text(own.supabaseKey), OWNER_EMAIL: bindings.text(own.ownerEmail ?? ''), OWNER_ID: bindings.text(own.ownerId ?? ''), APP_URL: address(own.appUrl), ENCRYPTION_KEY: bindings.secret(), WEBHOOK_SECRET: bindings.secret() } : local;
 
 export default defineConfig({
   worker: {
