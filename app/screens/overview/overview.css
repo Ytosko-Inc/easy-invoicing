@@ -2,7 +2,7 @@
 .ovp{justify-content:flex-end}.two-days{flex-wrap:nowrap}
 .wheel{container-type:inline-size}.wheel .big{font-size:min(46px,calc(100cqi / var(--n) * 1.6))}.lgd b{font-size:min(17px,calc((100cqi - 150px) / var(--n) * 1.6))}
 .wheel svg.w{max-width:100%}.wheel.on .sl{opacity:.4}.wheel.on .sl.s{opacity:1}.lgd button{min-height:44px}.wheel.on .lgd button:not([aria-pressed=true]) i{opacity:.4}
-.bar .hd2{margin:0}.low section>h2{margin-bottom:3px}.hd2 .row{gap:18px}
+.bar .hd2{margin:0}.low section>h2{margin-bottom:3px}.low .hd2 .row{gap:18px}
 .chart{outline-offset:3px;touch-action:pan-y}.gl.zero{border-color:var(--line2)}.chart .nil{position:absolute;inset:0 0 30px;display:grid;place-content:center;text-align:center}
 .bs i{position:absolute;width:78%;min-height:2px}.bs i.neg{border-radius:0 0 5px 5px;transform-origin:top}.bs .on i{background:var(--bh)}
 .tip{position:absolute;margin-bottom:8px;background:var(--ink);color:#fff;font-size:13px;border-radius:8px;padding:6px 11px;white-space:nowrap;z-index:2;pointer-events:none}.tip b{margin-right:4px}
