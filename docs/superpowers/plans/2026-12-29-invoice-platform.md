@@ -123,7 +123,7 @@ type SendResult = { ok: true; id: string } | { ok: false; kind: 'rejected'|'unkn
 ```ts
 type Snapshot = { number: string; url: string; from: {...}; org: {...}; person: string; lines: Line[]; totals: Totals; currency: string; issuedOn: string; dueOn: string; termsDays: number; po: string; note: string; payment: PaymentDetails; statusStyle: 'line'|'band'; discountLabel?: string; taxLabel?: string }
 type Shown = { state: 'unpaid'|'overdue'|'paid'|'cancelled'; on?: string; receivedMinor?: number }
-shownStatus(inv: { status: string; dueOn: string; paidOn?: string; cancelledOn?: string; remindedOn?: string }, today: string, viewer: 'owner'|'client'): Shown
+shownStatus(inv: { status: string; dueOn: string; paidOn?: string; cancelledOn?: string; overdueShown?: boolean }, today: string, viewer: 'owner'|'client'): Shown
 paginate(rows: number[], h: { first: number; other: number; ending: number }): number[][]   // row indexes per page
 <InvoicePaper snapshot shown />
 ```
@@ -136,7 +136,7 @@ expect(paginate([1200], {first:560,other:900,ending:330}).flat()).toEqual([0])  
 expect(shownStatus({status:'sent',dueOn:'2027-01-12'},'2027-01-12','owner').state).toBe('unpaid')
 expect(shownStatus({status:'sent',dueOn:'2027-01-12'},'2027-01-13','owner').state).toBe('overdue')
 expect(shownStatus({status:'sent',dueOn:'2027-01-12'},'2027-01-13','client').state).toBe('unpaid')          // forgot to mark paid
-expect(shownStatus({status:'sent',dueOn:'2027-01-12',remindedOn:'2027-01-14'},'2027-01-15','client').state).toBe('overdue')
+expect(shownStatus({status:'sent',dueOn:'2027-01-12',overdueShown:true},'2027-01-15','client').state).toBe('overdue')
 ```
 - [ ] Failing component tests: logos, number and addresses appear once, on page 1; style `band` has the band on every page, style `line` only on page 1; empty PO, tax ID, note and routing number are not shown; with several pages page 1 shows Total due in Details; no logo writes the organization's name.
 - [ ] Implement: measure rows in the browser, then `paginate`; A4 page 794 x 1123 px with `break-after: page`; item text wraps with `overflow-wrap: anywhere`; the money columns grow with the longest amount. Below 700 px the client page uses a single-column version.
@@ -168,7 +168,7 @@ snapshot and stored PDF.
   - changing the organization afterwards leaves `snapshot` unchanged (Review Focus 2);
   - numbers run `INV-2027-001`, `-002`, and restart next year; the configured starting number is respected;
   - a PDF error sends no email and returns `retry`; `rejected` retries at 5, 20 and 60 minutes, then `failed` and emails the owner; `unknown` becomes `check_needed` and is never retried.
-- [ ] Failing tests: editing a sent invoice gives 409; cancel, duplicate, resend to a corrected address, mark paid (date, received amount, that day's rates saved) and mark unpaid work; paid and cancelled make a new PDF; marking paid emails the Paid invoice unless unticked, once per payment; cancelling emails a notice only if ticked; a reminder goes out only from its button, is refused for paid and cancelled invoices, and records its time; "Send me a test" uses no number and goes only to the owner.
+- [ ] Failing tests: editing a sent invoice gives 409; cancel, duplicate, resend to a corrected address, mark paid (date, received amount, that day's rates saved) and mark unpaid work; paid and cancelled make a new PDF; marking paid emails the Paid invoice unless unticked, once per payment; cancelling emails a notice only if ticked; a reminder goes out only from its button, is refused for paid and cancelled invoices, and records its time; "Show as overdue" and a reminder past the due date set `overdueShown`, only the reminder sends an email; "Send me a test" uses no number and goes only to the owner.
 - [ ] Failing tests: `/i/<code>` data has only that invoice, `X-Robots-Tag: noindex`, and 404 for drafts and wrong codes; codes are 22+ random characters; the print link is signed and expires after 5 minutes; a webhook without the right secret gives 401, a repeated webhook adds one event, and a bounce shows on the invoice.
 - [ ] Implement. Body text is escaped before it becomes HTML. Tests pass. Commit `feat: send invoices with PDF`.
 
@@ -195,7 +195,15 @@ snapshot and stored PDF.
 - [ ] Failing tests: income uses the received amount, paid month in the set zone and the saved rates; changing today's rates does not change past months; unpaid uses today's rates; JPY and BDT convert with the right decimals; twelve months are returned, empty ones as 0.
 - [ ] Implement following the mockup; the chart has a text table for screen readers. Tests pass. Commit `feat: overview with income by month`.
 
-### Task 10: Go live
+### Task 10: Writing help
+**Files:** Create `worker/gemini.ts`, `worker/routes/write.ts`; Modify `app/screens/{Settings,NewInvoice,Invoice}.tsx`; Test `test/worker/gemini.test.ts`
+
+**Interfaces (produces):** `draft(deps, { instruction: string; subject: string; body: string; kind: 'invoice'|'reminder' }): Promise<{ subject: string; body: string }>`
+- [ ] Look up the current Gemini model name and request format in Google's docs first.
+- [ ] Failing tests with a fake Gemini: the request holds the instruction, current text and placeholder names only, and no organization, person or amount from the database; an unknown placeholder in the answer is rejected with a clear message; no key hides the button; an error leaves the current text unchanged; no route sends email.
+- [ ] Implement with "Undo" after each suggestion. Tests pass. Commit `feat: optional writing help`.
+
+### Task 11: Go live
 **Files:** Create `.github/workflows/deploy.yml`, `docs/setup.md`; Modify `wrangler.jsonc`, `README.md`
 
 - [ ] Look at existing records and resources first, then create: R2 bucket `ytosko-invoice` (private), the database schema and `invoice_app` user, Hyperdrive config (direct connection), Worker `ytosko-invoice` with custom domain `inv.ytosko.dev`, cron `*/5 * * * *`. Confirm the wildcard and all other DNS records are unchanged.

@@ -127,8 +127,12 @@ methods (mobile wallets and bank accounts); time zone and default send time; inv
   unticked). No automatic reminders, ever. "Send reminder" is a button on an unpaid invoice: it shows the text first, has
   its own editable template, shows when the last one was sent, and is not available once paid or cancelled.
 - **Overdue is private until the owner says so:** the owner sees Overdue from the day after the due date. The client's
-  online copy and PDF keep saying Unpaid with the due date, and change to Overdue only after the owner sends a reminder
-  past the due date. So a payment the owner forgot to mark never shows the client a red Overdue.
+  online copy and PDF keep saying Unpaid with the due date, and change to Overdue only when the owner clicks
+  "Show as overdue" (no email is sent, can be undone) or sends a reminder past the due date. So a payment the owner forgot to mark never shows the client a red Overdue.
+- **Writing help (owner's idea):** an optional Gemini API key in Settings, stored encrypted like the Postmark tokens. A
+  "Help me write" button on the email step and the reminder fills in subject and message from a short instruction. The
+  owner edits and sends; it never sends by itself. Only the instruction, the current text and placeholder names go to
+  Google, never client names, amounts or addresses. Without a key, or if Gemini fails, everything else works the same.
 - **Long invoices:** logos, invoice number and addresses are on page 1 only (owner's decision). Later pages start with the
   top band (style 2) or straight with the items (style 1). Table headings repeat, an item never splits across pages, and totals stay together with How to pay on the last page. Every
   page shows "Page X of Y". With more than one page, the total also appears in Details on page 1.
