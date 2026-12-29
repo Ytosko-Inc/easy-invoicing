@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { dayOf, moment, nice } from '../../../shared/dates';
 import { money } from '../../../shared/money';
 import type { Invoice, InvoiceEvent, Method, Page, Settings } from '../../../shared/types';
-import { useGet, useSettings } from '../../api';
+import { refresh, useGet, useSettings } from '../../api';
 import { InvoiceView } from '../../invoice/InvoiceView';
 import { useTitle } from '../../title';
 import { ic } from '../../ui/icons';
@@ -50,6 +50,8 @@ function Payments({ v }: { v: Invoice }) {
 
 function History({ v, zone }: { v: Invoice; zone: string }) {
   const a = useAddress(), page = Math.max(1, parseInt(a.get('history')) || 1), get = useGet<Page<InvoiceEvent>>(`/invoices/${v.id}/events${page > 1 ? `?page=${page}` : ''}`), d = get.data;
+  // Emails go out a little after the click. For a minute the page looks by itself, so the owner sees that it went.
+  useEffect(() => { let n = 0; const t = setInterval(() => { if (++n > 12) clearInterval(t); else if (!document.hidden) void refresh(`/invoices/${v.id}/events`, '/alerts'); }, 5000); return () => clearInterval(t); }, [v]);
   return <section><h2>History</h2><Wait of={get}>{d && <div className={get.isPlaceholderData ? 'load' : ''}>{d.rows.length ? <ul className="tl">{d.rows.map((e) => <li key={e.id}><span>{e.text}</span><span className="mut">{moment(e.at, zone)}</span></li>)}</ul> : <p className="mut">Nothing yet.</p>}
     <Pager {...d} onPage={(p) => a.set({ history: p === 1 ? '' : p }, true)} /></div>}</Wait></section>;
 }
