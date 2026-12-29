@@ -42,3 +42,12 @@ test('a correction never saves by itself and goes out with everything', async ()
   await userEvent.click(main('Send corrected invoice')); await userEvent.click(screen.getByRole('dialog').querySelector<HTMLButtonElement>('.btn.w')!); await waitFor(() => expect(it.sends).toHaveLength(1)); expect(it.sends[0]).toMatchObject({ correction: { people: { to: ['p1'] }, content: { lines: [{ price: 6_000 }] } } }); expect(sessionStorage.length).toBe(0);
 });
 test('a paid invoice can not be corrected here', async () => { it.v = base({ status: 'paid', number: 'INVACM2026002', received: 10_000 }); show('/invoices/INVACM2026002/edit/items'); expect(await screen.findByText("INVACM2026002 can't be changed")).toBeTruthy(); });
+test('a correction that is refused, because another tab changed the invoice, is never called sent', async () => {
+  it.v = base({ status: 'unpaid', number: 'INVACM2026002', issued: '2026-12-20', due: '2027-01-03', left: 10_000 }); it.send = () => { it.v = { ...it.v, status: 'paid', received: 10_000, updatedAt: at(40) }; return no(409, 'Only an unpaid invoice without any payment can be corrected'); };
+  const router = show('/invoices/INVACM2026002/edit/items'), p = await price(); await userEvent.clear(p); await userEvent.type(p, '60'); await userEvent.click(main('Send corrected invoice')); await userEvent.click(screen.getByRole('dialog').querySelector<HTMLButtonElement>('.btn.w')!);
+  expect(await screen.findByText('Only an unpaid invoice without any payment can be corrected')).toBeTruthy(); expect(router.state.location.pathname).toContain('/edit/items');
+});
+test('prices in another currency than the organization has now stop the sending until they are confirmed', async () => {
+  it.v = base({ currency: 'GBP' }); show(`/invoices/${it.v.id}/edit/items`); await price(); expect(main('Send now').disabled).toBe(true); expect(main('Send now').title).toBe('Check the prices');
+  await userEvent.click(screen.getByRole('button', { name: 'They are right' })); await waitFor(() => expect(main('Send now').disabled).toBe(false)); expect(it.puts).toEqual([{ currency: 'USD', updatedAt: '2026-12-29T10:00:00.000Z' }]);
+});

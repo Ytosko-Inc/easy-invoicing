@@ -48,7 +48,7 @@ test('paid: a text the owner changed stays when the amount changes', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Undo my changes' })); expect(subject()).toContain('Part payment');
 });
 test('paid: a wrong amount or date can not be saved, and the reason is shown', async () => {
-  await open(); await type('abc'); expect(off('Mark as paid')).toBe(true); expect(screen.getByText('Write the amount you received.')).toBeTruthy(); await type('5000'); expect(screen.getByText(/£3,800.00 more than/)).toBeTruthy(); expect(off('Mark as paid')).toBe(false);
+  await open(); await type('abc'); expect(off('Mark as paid')).toBe(true); expect(screen.getByText(/Write the amount you received/)).toBeTruthy(); await type('5000'); expect(screen.getByText(/£3,800.00 more than/)).toBeTruthy(); expect(off('Mark as paid')).toBe(false);
   fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2027-01-01' } }); expect(off('Mark as paid')).toBe(true); expect(sent).toEqual([]);
 });
 test('no email by default when the invoice was finished without email, or when the address does not work', async () => {

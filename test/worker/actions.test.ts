@@ -39,6 +39,8 @@ test('three parts over three months, then paid', async () => {
   const id = await add(); let r = await go(id, 'paid', { amount: 3000, date: '2026-01-10', mail: defaultTexts.part, received: 0 });
   expect(r.invoice).toMatchObject({ status: 'part', received: 3000, left: 7000, paidOn: null }); expect(await jobs(id)).toMatchObject([{ kind: 'part', facts: { amount: 3000 } }]);
   r = await go(id, 'paid', { amount: 3000, date: '2026-02-10', mail: null, received: 3000 }); expect(r.invoice).toMatchObject({ status: 'part', left: 4000 }); r = await go(id, 'paid', { date: '2026-02-01', mail: null });
+  // Money that came in January keeps the exchange rate of January.
+  expect((await db.q<{ rates: object }>(`select rates from invoice.payments where invoice_id = $1 and on_date = '2026-01-10'`, [id]))[0]!.rates).toEqual({ GBP: 1 });
   // It was paid on the day the last money came, also when an older payment is written down later.
   expect(r.invoice).toMatchObject({ status: 'paid', received: 10000, paidOn: '2026-02-10' }); expect(await jobs(id)).toHaveLength(1); expect((await events(id))[0]).toBe('£30.00 received on 10 Jan 2026, £70.00 left, with email');
 });
@@ -134,3 +136,11 @@ test.each([
   [{ date: '2099-01-01' }, 'future'], [{ date: '2026-02-30' }, 'future'], [{ methodId: '00000000-0000-0000-0000-000000000000' }, 'payment method'], [{ mail: { subject: 5 } }, 'email was not understood'],
 ])('wrong input is refused: %j', async (x, text) => { const id = await add(); expect((await go(id, 'paid', x)).error).toContain(text); expect((await row(id)).received).toBe(0); });
 test('an invoice of nothing can be marked as paid', async () => { const id = await add({ total: 0, content: { lines: [{ name: 'Free', details: [], qty: 1, price: 0 }] } }); expect((await go(id, 'paid', { mail: 'own' })).invoice).toMatchObject({ status: 'paid', payments: [] }); expect((await jobs(id))[0]!.key).toBe(`paid:${id}`); });
+test('a corrected address goes out at once, also in the same minute as the last try', async () => {
+  vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] }); const p = await addPerson(db, org, 'Nia', 'n1a@example.com'), id = await add({ people: { to: [p], cc: [], bcc: [] } }); await go(id, 'again');
+  await db.q(`update invoice.invoices set bounced = 'n1a@example.com' where id = $1`, [id]); expect((await go(id, 'again', { email: 'nia@example.com' })).invoice!.bounced).toBeNull(); vi.useRealTimers(); expect(await jobs(id)).toHaveLength(2);
+});
+test('a paid invoice whose email came back can be sent to the right address', async () => {
+  const p = await addPerson(db, org, 'Ola', '0la@example.com'), id = await add({ people: { to: [p], cc: [], bcc: [] } }); await go(id, 'paid'); await db.q(`update invoice.invoices set bounced = '0la@example.com' where id = $1`, [id]);
+  expect((await go(id, 'again', { email: 'ola@example.com' })).invoice).toMatchObject({ bounced: null, status: 'paid' }); expect(await jobs(id)).toMatchObject([{ kind: 'paid' }]);
+});

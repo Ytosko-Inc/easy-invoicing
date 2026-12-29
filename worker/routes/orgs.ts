@@ -17,14 +17,14 @@ const theOrg = async (c: Ctx) => { const db = c.get('db'); return need(await loa
 async function orgId(c: Ctx) { const x = c.req.param('id')!; return need(await one<{ id: string }>(c.get('db'), `select id from invoice.orgs where ${isId(x) ? 'id = $1' : 'unit = upper($1)'}`, [x]), 'This organization').id; }
 
 /* ---------- organizations ---------- */
-const rate = (currency: string) => `coalesce(nullif((r.usd->>${currency})::numeric, 0), 1)`;
-/** A sum over the sent invoices, in the organization's currency (or in dollars). */
-const sum = (what: string, to = rate('o.currency')) => `(select coalesce(round(sum(${what} * ${to} / ${rate('i.currency')})), 0)::bigint from invoice.invoices i where i.org_id = o.id and i.number is not null)`;
+const rate = (currency: string) => `nullif((r.usd->>${currency})::numeric, 0)`;
+/** A sum over the sent invoices, in the organization's currency (or in dollars). What has no exchange rate yet is left out. */
+const sum = (what: string, to = 'o.currency') => `(select coalesce(round(sum(case when i.currency = ${to} then ${what} else ${what} * ${rate(to)} / ${rate('i.currency')} end)), 0)::bigint from invoice.invoices i where i.org_id = o.id and i.number is not null)`;
 const unpaid = `case when i.status in ('unpaid','part') then greatest(i.total - i.received, 0) else 0 end`;
-const orders: Record<string, string> = { name: 'lower(o.name), o.id', owes: `${sum(unpaid, '1')} desc, lower(o.name), o.id`, recent: 'o.last_used desc nulls last, lower(o.name), o.id' };
+const orders: Record<string, string> = { name: 'lower(o.name), o.id', owes: `${sum(unpaid, "'USD'")} desc, lower(o.name), o.id`, recent: 'o.last_used desc nulls last, lower(o.name), o.id' };
 
 r.get('/api/orgs', async (c) => {
-  const db = c.get('db'), at = pageOf(c), sort = c.req.query('sort') ?? '', by = sort in orders ? sort : 'recent';
+  const db = c.get('db'), at = pageOf(c), sort = c.req.query('sort') ?? '', by = Object.hasOwn(orders, sort) ? sort : 'recent';
   const p = await searchPage<OrgRow>(db, {
     select: `o.id, o.name, o.unit, o.currency, o.logo, coalesce(o.address->>'city', '') as city, coalesce(o.address->>'country', '') as country,
       (select count(*)::int from invoice.invoices i where i.org_id = o.id and i.number is not null) as invoices, ${sum('i.received')} as paid, ${sum(unpaid)} as unpaid`,

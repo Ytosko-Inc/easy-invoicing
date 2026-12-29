@@ -32,13 +32,15 @@ export class Draft {
   constructor(public v: InvoiceToEdit) {
     this.kind = v.status === 'draft' ? 'draft' : v.status === 'scheduled' || v.status === 'recurring' ? 'waiting' : 'fix';
     this.at = v.updatedAt; this.base = editOf(v);
-    this.state = { edit: this.base, org: v.org, known: Object.fromEntries(v.chosen.map((p) => [p.id, p])), sign: 'saved', problem: '', priced: this.kind !== 'fix' && v.org && v.total > 0 && v.currency !== v.org.currency ? v.currency : null };
+    this.state = { edit: this.base, org: v.org, known: Object.fromEntries(v.chosen.map((p) => [p.id, p])), sign: 'saved', problem: '', priced: this.otherCurrency(v.org) };
     const c = this.copy(); if (!c) return;
     this.at = c.base; const { texts, ...rest } = c.edit;
-    this.state = { ...this.state, edit: { ...this.base, ...rest, texts: { ...this.base.texts, ...texts } }, org: c.org, known: { ...this.state.known, ...c.known }, sign: 'typing' };
+    this.state = { ...this.state, edit: { ...this.base, ...rest, texts: { ...this.base.texts, ...texts } }, org: c.org, known: { ...this.state.known, ...c.known }, sign: 'typing', priced: this.otherCurrency(c.org) };
     if (this.kind === 'draft') this.later(0); else if (c.base !== v.updatedAt) { this.other = v; this.tell({ sign: 'clash' }); }
   }
 
+  /** The currency the prices were typed in, when it is not the organization's. */
+  private otherCurrency = (org: Org | null) => (this.kind !== 'fix' && org && this.v.total > 0 && this.v.currency !== org.currency ? this.v.currency : null);
   get savedAt() { return this.at; }
   watch = (f: () => void) => { this.watchers.add(f); return () => { this.watchers.delete(f); }; };
   now = () => this.state;
@@ -68,8 +70,11 @@ export class Draft {
     const from = priced ?? old?.currency ?? null, prices = totals(c.lines).subtotal > 0;
     this.set({ orgId: id, people: { to: only.map((p) => p.id), cc: [], bcc: [] }, content: { ...c, terms: !old || c.terms === old.terms ? org.terms : c.terms } }, { org, known: Object.fromEntries(only.map((p) => [p.id, p])), priced: prices && from && from !== org.currency ? from : null });
   }
-  /** The prices were looked at. */
-  checked = () => this.tell({ priced: null });
+  /** The prices were looked at and are right in the organization's currency. */
+  async checked() {
+    const { priced } = this.state; this.tell({ priced: null }); if (this.changes()) return void (this.kind === 'draft' && this.later(0)); // goes along with the rest
+    try { this.at = (await api<{ updatedAt: string }>(`/invoices/${this.v.id}`, { method: 'PUT', json: { currency: this.state.org?.currency, updatedAt: this.at } })).updatedAt; } catch (e) { this.tell({ priced }); throw e; }
+  }
 
   /* ---------- the copy in this browser: only what is not saved yet ---------- */
   private get store() { return this.kind === 'draft' ? localStorage : sessionStorage; }
@@ -86,7 +91,7 @@ export class Draft {
     const x = this.changes(); if (!x || this.kind === 'fix') return;
     if (this.state.sign === 'clash' || this.state.sign === 'gone') throw new Error(this.state.problem);
     if (this.kind === 'waiting' && (x.mode === 'now' || x.mode === 'none')) { delete x.mode; if (!Object.keys(x).length) return; } // sending does this part
-    const edit = this.state.edit, json = { ...x, updatedAt: this.at }; this.tell({ sign: 'saving' });
+    const edit = this.state.edit, json = { ...x, currency: this.state.priced ? undefined : this.state.org?.currency, updatedAt: this.at }; this.tell({ sign: 'saving' });
     try {
       const a = await (this.busy = api<{ updatedAt: string }>(`/invoices/${this.v.id}`, { method: 'PUT', json, keepalive: leaving && JSON.stringify(json).length < 60_000 }));
       this.at = a.updatedAt; this.base = { ...edit, mode: 'mode' in x ? edit.mode : this.base.mode }; this.tried = null; this.wait = 5000; this.busy = null; this.keep();

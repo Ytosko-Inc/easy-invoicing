@@ -28,4 +28,3 @@ export function InvoiceView({ paper, maxWidth = WIDTH, onPages }: InvoiceViewPro
     <div className="inv-real" style={{ transform: `scale(${scale || 1})` }}><InvoicePaper paper={shown} onPages={count} /></div>
   </div>;
 }
-export default InvoiceView;

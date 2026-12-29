@@ -70,3 +70,7 @@ test('a crash at any step makes neither two invoices nor none', async () => {
 test('many at the same time all go out, a few in each run', async () => {
   const ids: string[] = []; for (let i = 0; i < 8; i++) ids.push(await begin({})); w.clock('2027-01-31T04:00:00Z'); for (let i = 0; i < 4; i++) { await due(); w.clock(5); } expect(new Set(w.sent.map((m) => m.Subject)).size).toBe(8); expect(w.sent).toHaveLength(8);
 });
+test('an invoice planned for just before midnight keeps its day, its year and its number', async () => {
+  w.clock('2026-12-31T17:58:00Z'); const id = await w.add({ mode: 'later', schedule: once('2026-12-31', { time: '23:59' }) }); await sendInvoice(w.db, w.env, id); w.clock('2026-12-31T18:03:00Z'); await planned(w.db, w.env);
+  expect(await w.row(id)).toMatchObject({ number: expect.stringMatching(/2026\d{3}$/), issued_on: '2026-12-31', due_on: '2027-01-14' });
+});

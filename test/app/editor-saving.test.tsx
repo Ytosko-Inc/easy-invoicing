@@ -22,7 +22,7 @@ test('nothing is made until an organization is chosen; then the address is the d
 
 test('it saves by itself a moment after typing, only what changed, and shows it nicely after leaving the box', async () => {
   show(`/invoices/${it.v.id}/edit/items`); const p = await price(); await userEvent.clear(p); await userEvent.type(p, '1,250.5'); expect(p.value).toBe('1,250.5'); expect(it.puts).toHaveLength(0); expect(kept()).toContain('125050');
-  await waitFor(() => expect(it.puts).toHaveLength(1), { timeout: 2500 }); expect(Object.keys(it.puts[0]!).sort()).toEqual(['content', 'updatedAt']); expect((it.puts[0]!.content as { lines: Line[] }).lines[0]!.price).toBe(125_050);
+  await waitFor(() => expect(it.puts).toHaveLength(1), { timeout: 2500 }); expect(Object.keys(it.puts[0]!).sort()).toEqual(['content', 'currency', 'updatedAt']); expect((it.puts[0]!.content as { lines: Line[] }).lines[0]!.price).toBe(125_050);
   await screen.findByText('Saved'); expect(kept()).toBeNull(); await userEvent.tab(); expect(p.value).toBe('1,250.50');
 });
 test('an unclear price brings the old one back', async () => { show(`/invoices/${it.v.id}/edit/items`); const p = await price(); await userEvent.clear(p); await userEvent.type(p, '12,50'); expect(p.getAttribute('aria-invalid')).toBe('true'); await userEvent.tab(); expect(p.value).toBe('100.00'); });

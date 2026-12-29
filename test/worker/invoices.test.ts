@@ -117,3 +117,10 @@ test('the people of last time, with names and without removed ones', async () =>
   await db.q('update invoice.orgs set last_people = $2 where id = $1', [big, { to: [p.ava], cc: [p.ben], bcc: [] }]); await db.q(`update invoice.people set hidden = true where name = 'Ben'`);
   expect((await call<Person[]>('GET', `/orgs/${big}/last-people`)).map((x) => x.name)).toEqual(['Ava']);
 });
+
+test('prices keep the currency they were typed in until the owner confirms the new one', async () => {
+  const org = (await one<{ id: string }>(`insert into invoice.orgs (name, unit, currency) values ('Was in dollars', 'WID', 'USD') returning id`)).id, v = await make({ orgId: org }); await put(v.id, { content: { ...v.content, lines: lines({}) }, currency: 'USD' });
+  await db.q(`update invoice.orgs set currency = 'BDT' where id = $1`, [org]);
+  const copy = await make({ from: v.id }); expect(copy.currency).toBe('USD'); await put(v.id, { content: { ...v.content, lines: lines({}), po: 'PO 1' } }); expect((await read(v.id)).currency).toBe('USD');
+  await put(v.id, { currency: 'BDT' }); expect((await read(v.id)).currency).toBe('BDT');
+});

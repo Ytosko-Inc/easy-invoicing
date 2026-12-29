@@ -5,7 +5,7 @@ import { Oops } from './http';
 
 const about: Record<MailKind, string> = {
   sent: 'The client gets a new invoice that still has to be paid. The PDF is attached and there is a button to open the invoice online.', pre: 'The client already paid and gets the paid invoice for their records. There is nothing more to pay.', paid: 'The payment for an invoice was received in full. The paid invoice is attached.',
-  part: 'A part of the invoice was paid. Say what was received and what is still left to pay. The updated invoice is attached.', remind: 'A friendly reminder that an invoice is not paid yet.', cancelled: 'An invoice is cancelled, so there is nothing to pay.',
+  part: 'A part of the invoice was paid. Say what was received and what is still left to pay. The updated invoice is attached.', remind: 'A friendly reminder that an invoice is not paid yet. The due date can be in the past or still to come, so use words that fit both.', cancelled: 'An invoice is cancelled, so there is nothing to pay.',
 };
 const needed: Record<MailKind, Field[]> = { sent: ['number', 'amount', 'due_date'], pre: ['number', 'amount', 'paid_date'], paid: ['number', 'amount'], part: ['number', 'amount_received', 'amount_left'], remind: ['number', 'amount_left', 'due_date'], cancelled: ['number'] };
 export const examples: Record<MailKind, Pick<Mail, 'subject' | 'body'>> = {
@@ -13,7 +13,7 @@ export const examples: Record<MailKind, Pick<Mail, 'subject' | 'body'>> = {
   pre: { subject: 'Thank you, here is your paid invoice {{number}}', body: '<p>Hi {{person}},</p><p>Thank you for paying {{amount}} on {{paid_date}}. Your paid invoice for {{items}} is attached for your records.</p><p>It was a pleasure working with you.</p><p>Best regards,</p>' },
   paid: { subject: 'Payment received for invoice {{number}}', body: '<p>Hi {{person}},</p><p>Thank you! Your payment of {{amount}} for {{items}} has arrived, so this invoice is fully paid.</p><p>The paid invoice is attached.</p><p>Best regards,</p>' },
   part: { subject: 'Part payment received for invoice {{number}}', body: '<p>Hi {{person}},</p><p>Thank you, your payment has arrived. Here is where we are:</p><ul><li>Received: {{amount_received}}</li><li>Left to pay: <b>{{amount_left}}</b></li></ul><p>The updated invoice is attached.</p><p>Best regards,</p>' },
-  remind: { subject: 'A small reminder about invoice {{number}}', body: '<p>Hi {{person}},</p><p>I hope you are well. {{amount_left}} for {{items}} was due on {{due_date}}, and I have not seen the payment yet.</p><p>If you have already paid, please ignore this email.</p><p>Best regards,</p>' },
+  remind: { subject: 'A small reminder about invoice {{number}}', body: '<p>Hi {{person}},</p><p>I hope you are well. {{amount_left}} for {{items}} is still left to pay. The due date is {{due_date}}.</p><p>If you have already paid, please ignore this email.</p><p>Best regards,</p>' },
   cancelled: { subject: 'Invoice {{number}} is cancelled', body: '<p>Hi {{person}},</p><p>Invoice {{number}} for {{items}} is cancelled. You do not need to pay anything.</p><p>Sorry for any confusion.</p><p>Best regards,</p>' },
 };
 const all = Object.keys(about) as MailKind[], usable = (k: MailKind) => kindFields[k].filter((f) => f !== 'link'), braces = (f: string) => `{{${f}}}`;

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { nameOf } from '../../../shared/defaults';
 import { mailStop, payment, standing } from '../../../shared/act';
 import { dayAfter, dayOf, isDay, moment, nice } from '../../../shared/dates';
 import { mailProblem, mailValues, sameMail } from '../../../shared/mail/values';
@@ -62,7 +63,7 @@ function Recipients({ v }: { v: Invoice }) {
 function useMail(kind: MailKind, paper: PaperData, amount?: number) {
   const { v, s, setEdited } = useHere(), stop = mailStop(s) ?? (v.people.to.length ? null : 'This invoice has nobody in To, so it can not be emailed.');
   const [on, setOn] = useState(!stop && !v.noEmail && !v.bounced), [own, setOwn] = useState<{ mail: Mail; kind: MailKind } | null>(null), edited = !!own && !sameMail(own.mail, v.texts[own.kind]);
-  const mail = own && (own.kind === kind || edited) ? own.mail : v.texts[kind], values = useMemo(() => mailValues({ paper, kind, amount, myName: s.profile.name }), [paper, kind, amount, s]);
+  const mail = own && (own.kind === kind || edited) ? own.mail : v.texts[kind], values = useMemo(() => mailValues({ paper, kind, amount, myName: nameOf(s) }), [paper, kind, amount, s]);
   const set = (m: Mail | null) => { setOwn(m && { mail: m, kind }); setEdited(!!m && !sameMail(m, v.texts[kind])); };
   return { kind, paper, values, stop, on: on && !stop, setOn, mail, set, edited, bad: !!mailProblem(mail, values) };
 }
@@ -71,7 +72,7 @@ function MailPart({ m, always }: { m: ReturnType<typeof useMail>; always?: boole
   return <div className="dm">
     <div className="row">{!always && <label className="ck"><input type="checkbox" checked={m.on} disabled={!!m.stop} onChange={(e) => m.setOn(e.target.checked)} />Email the client</label>}{note && <span className="mut">{note}</span>}{mailStop(s) && <Link className="lnk" to="/settings/sending">Open Settings</Link>}</div>
     {shown && <div className="dm2"><div><MailEditor value={m.mail} onChange={m.set} kind={m.kind} values={m.values} /><HelpMeWrite value={m.mail} onChange={m.set} kind={m.kind} />{m.edited && <button type="button" className="btn redo" onClick={() => m.set(null)}>{ic.undo}Undo my changes</button>}</div>
-      <div className="dmp"><MailPreview mail={m.mail} kind={m.kind} paper={m.paper} values={m.values} signature={s.signature} from={{ name: v.content.sender.name || s.profile.name, email: s.sending.domain ? `${v.content.sender.local}@${s.sending.domain}` : '' }} people={peopleOf(v)} /></div></div>}
+      <div className="dmp"><MailPreview mail={m.mail} kind={m.kind} paper={m.paper} values={m.values} signature={s.signature} from={{ name: v.content.sender.name || nameOf(s), email: s.sending.domain ? `${v.content.sender.local}@${s.sending.domain}` : '' }} people={peopleOf(v)} /></div></div>}
   </div>;
 }
 const notReady = 'The email is not ready. Look at the note under its text.';
@@ -86,7 +87,7 @@ function Paid() {
     return { ...v.paper, status: now.status === 'part' && v.overdueShown ? 'overdue' as const : now.status, received: now.received, paidOn: now.paidOn };
   }, [v, date, amount, fee, s.today]);
   const mail = useMail(kind, paper, kind === 'part' ? amount : undefined);
-  const off = badDate(date, s.today) ?? (typed === null || (!amount && v.left > 0) ? 'Write the amount you received.' : mail.on && mail.bad ? notReady : null);
+  const off = badDate(date, s.today) ?? (typed === null || (!amount && v.left > 0) ? 'Write the amount you received, for example 1,250.50.' : mail.on && mail.bad ? notReady : null);
   return <>
     <div className="f"><DateField label="Date paid" value={date} max={s.today} onChange={setDate} />
       <label className="c2">Amount received, in {v.currency}<input inputMode="decimal" autoComplete="off" maxLength={18} value={text} onChange={(e) => { setText(e.target.value); setFull(false); }} /></label><MethodField v={v} value={method} onChange={setMethod} /></div>
@@ -105,7 +106,7 @@ function Undo() {
 }
 function Refund() {
   const { v, s, busy, go } = useHere(), extra = v.received - v.total, [date, setDate] = useState(s.today), [text, setText] = useState(fromMinor(extra > 0 ? extra : v.received)), amount = toMinor(text), m = (n: number) => money(n, v.currency);
-  const off = badDate(date, s.today) ?? (!amount || amount > v.received ? `Write an amount up to ${m(v.received)}.` : null);
+  const off = badDate(date, s.today) ?? (!amount || amount > v.received ? `Write an amount up to ${m(v.received)}, for example 1,250.50.` : null);
   return <><div className="f"><DateField label="Date" value={date} max={s.today} onChange={setDate} /><label className="c4">Amount given back, in {v.currency}<input inputMode="decimal" autoComplete="off" maxLength={18} value={text} onChange={(e) => setText(e.target.value)} /></label></div>
     <p className="mut tell">{extra > 0 && `Your client paid ${m(extra)} too much. `}This only records it. You send the money back yourself. It is taken out of your income on this date{amount === v.received ? ', and the invoice is shown as Refunded' : ''}.</p>
     <Go busy={busy} off={off} onClick={() => go({ date, amount: amount!, received: v.received }, () => 'Refund recorded.')}>Record refund</Go></>;

@@ -22,7 +22,7 @@ describe.skipIf(!url)('on a real Postgres', () => {
     pools = Array.from({ length: 6 }, () => connect(own)); w = await world(now, { ...pools[0]!.db, close: async () => {} });
   });
   afterAll(async () => { await w?.close(); await Promise.all(pools.map((p) => p.end())); await admin(`drop database if exists ${name} with (force)`); });
-  beforeEach(async () => { errors = vi.spyOn(console, 'error'); errors.mockClear(); w.clock(now); w.sent.length = 0; await w.db.q('delete from invoice.invoices'); await w.db.q('delete from invoice.counters'); });
+  beforeEach(async () => { errors = vi.spyOn(console, 'error'); errors.mockClear(); await w.db.q(`insert into invoice.rates values ('2027-01-31', '{}') on conflict do nothing`); w.clock(now); w.sent.length = 0; await w.db.q('delete from invoice.invoices'); await w.db.q('delete from invoice.counters'); });
   const pool = (i: number) => pools[i % pools.length]!.db, many = <T,>(n: number, fn: (i: number) => Promise<T>) => Promise.all(Array.from({ length: n }, (_, i) => fn(i))), run = (i: number, most = 50) => work(pool(i), w.env, { most }), twice = () => { const seen = w.sent.map((m) => m.Metadata!.job); return seen.length - new Set(seen).size; };
 
   test('30 clicks at once: one number, one email', async () => {

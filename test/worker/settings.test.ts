@@ -47,6 +47,7 @@ test('saving some fields leaves the others alone', async () => {
   const { data } = await call<Settings>('PUT', '/api/settings/business', { reply: 'hello@example.com' });
   expect(data.business).toMatchObject({ business: 'Sample  Business', city: 'Sampletown', reply: 'hello@example.com' }); expect(data.business).not.toHaveProperty('hack'); expect(data.profile.email).toBe('owner@example.com');
   const paid = { ...defaultTexts.paid, subject: 'Thanks {{person}}' }; await call('PUT', '/api/settings/texts', { paid });
+  expect((await call<Settings>('PUT', '/api/settings/texts', { part: { subject: 'x', body: '<p onclick="x()">Hi<script>x()</script></p>' } })).data.texts.part.body).toBe('<p>Hi</p>');
   const t = (await call<Settings>('PUT', '/api/settings/texts', { remind: { ...defaultTexts.remind, show: { frame: false } } })).data.texts;
   expect(t.paid).toEqual(paid); expect(t.remind.show).toEqual({ frame: false, items: true, signature: true }); expect(t.sent).toEqual(defaultTexts.sent);
 });
