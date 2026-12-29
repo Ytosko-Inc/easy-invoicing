@@ -1,4 +1,4 @@
-/* The approved invoice design (docs/build_invoice_designs.py and docs/mockup.js). It lives in a shadow root, so nothing leaks in or out. */
+/* The approved invoice design. It lives in a shadow root, so nothing leaks in or out. */
 :host{all:initial;display:block}
 *{box-sizing:border-box;margin:0}
 .all{font:400 13.5px/1.6 SG,"SG more",Bangla,sans-serif;color:#475569;-webkit-text-size-adjust:100%;text-size-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow-wrap:anywhere;text-align:left}
