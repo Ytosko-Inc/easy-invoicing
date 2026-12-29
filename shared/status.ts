@@ -32,7 +32,8 @@ export function can(v: Pick<InvoiceRow, 'status' | 'received' | 'noEmail' | 'num
     case 'again': return open || (v.noEmail && v.status === 'paid');
     case 'pdf': case 'client': return !!v.number;
     case 'duplicate': return true;
-    case 'undo': case 'refund': return money && v.status !== 'refunded' && v.status !== 'cancelled';
+    case 'undo': return money || v.status === 'refunded';
+    case 'refund': return money;
     case 'now': return v.status === 'scheduled';
     case 'stop': return waiting;
     case 'pause': return v.status === 'recurring';

@@ -81,6 +81,8 @@ export type Invoice = {
 /** What the editor works with. `firstTexts` are the emails as they were copied when the invoice was made; `updatedAt` finds out when another tab saved it. */
 export type InvoiceToEdit = Invoice & { firstTexts: Texts; updatedAt: string; /** How often a recurring invoice went out, and the last day. */ runs: number; lastRun: Day | null };
 export type InvoiceRow = Pick<Invoice, 'id' | 'number' | 'status' | 'currency' | 'total' | 'left' | 'issued' | 'due' | 'nextAt' | 'paused' | 'paidOn' | 'cancelledOn' | 'refundedOn' | 'overdueShown' | 'noEmail' | 'bounced' | 'received'> & { org: Pick<Org, 'id' | 'name' | 'unit' | 'logo'> | null };
+/** Enough to know what can be done with an invoice. */
+export type InvoiceLite = Pick<InvoiceRow, 'id' | 'number' | 'status' | 'received' | 'paused' | 'noEmail' | 'bounced'>;
 export type InvoiceEvent = { id: string; at: string; text: string };
 
 /** Everything needed to draw an invoice: preview, client's page, PDF and email. */
