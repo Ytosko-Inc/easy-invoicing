@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { banks, foreign, sites, wallets } from '../../shared/banks';
+import { banks, foreign, ownFirst, sites, wallets } from '../../shared/banks';
 import { config } from '../../app/session';
 import { MethodLogo } from '../../app/ui/ui';
 
@@ -20,4 +20,8 @@ test('without a client ID, or for a bank typed by hand, only our own picture is 
   expect(src(render(<MethodLogo method={{ name: 'BRAC Bank', type: 'bank' }} />).container)).toMatch(/^\/banks\//);
   config.brandfetchId = 'x'; expect(src(render(<MethodLogo method={{ name: 'constructor', type: 'bank' }} />).container)).toMatch(/^\/banks\//);
 });
-test('every address belongs to a bank or wallet in the lists', () => { for (const n of Object.keys(sites)) expect([...banks, ...foreign, ...wallets]).toContain(n); });
+test('our own picture first where Brandfetch has one that is hard to read', () => {
+  config.brandfetchId = 'x'; const { container: c } = render(<MethodLogo method={{ name: 'Pubali Bank', type: 'bank' }} />);
+  expect(src(c)).toMatch(/^\/banks\/pubali-bank/); fireEvent.error(c.querySelector('img')!); expect(src(c)).toContain('pubalibangla.com');
+});
+test('every address belongs to a bank or wallet in the lists', () => { for (const n of [...Object.keys(sites), ...ownFirst]) expect([...banks, ...foreign, ...wallets]).toContain(n); });

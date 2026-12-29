@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
-import { sites } from '../../shared/banks';
+import { ownFirst, sites } from '../../shared/banks';
 import { statusName, statusNote } from '../../shared/status';
 import type { InvoiceRow, Method, Org, Status } from '../../shared/types';
 import { config } from '../session';
@@ -104,10 +104,12 @@ export function OrgLogo({ org, size = 40 }: { org: Pick<Org, 'name' | 'logo'> | 
   return <span className="tl1" aria-hidden="true" style={{ width: size, height: size, border: 0, color: '#fff', background: pick(org?.name || '?'), font: `600 ${size * 0.36}px SG` }}>{initials(org?.name || '?', 2)}</span>;
 }
 export const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-/** Where a bank or wallet logo can come from, best first: Brandfetch's own link (their rules: never copied or stored), then our square picture. */
+/** Where a bank or wallet logo can come from, best first: Brandfetch's own link (their rules: never copied or stored) and our square picture. */
 export function logoSources(name: string, size: number) {
   const site = Object.hasOwn(sites, name) && sites[name], px = size * 3, own = `/banks/${slug(name)}.webp?v=2`; // raise ?v= after changing a picture: browsers keep it for a week
-  return config.brandfetchId && site ? [`https://cdn.brandfetch.io/domain/${site}/w/${px}/h/${px}/fallback/404/icon?c=${encodeURIComponent(config.brandfetchId)}`, own] : [own];
+  if (!config.brandfetchId || !site) return [own];
+  const theirs = `https://cdn.brandfetch.io/domain/${site}/w/${px}/h/${px}/fallback/404/icon?c=${encodeURIComponent(config.brandfetchId)}`;
+  return ownFirst.includes(name) ? [own, theirs] : [theirs, own];
 }
 /** When no source has a logo, the first letters show. */
 export function MethodLogo({ method, size = 44 }: { method: Pick<Method, 'name' | 'type'>; size?: number }) {
