@@ -44,5 +44,6 @@ export async function ownerOnly(c: Context<App>, next: Next) {
   const t = c.req.header('authorization')?.match(/^Bearer (.+)$/)?.[1], claims = t ? await claimsOf(t, c.env) : null;
   if (!claims) return c.json({ error: 'Please sign in' }, 401);
   if (!isOwner(claims, c.env)) return c.json({ error: 'This account can not use this app' }, 403);
+  c.set('email', claims.email ?? '');
   return next();
 }
