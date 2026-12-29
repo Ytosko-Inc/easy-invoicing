@@ -67,7 +67,7 @@ export class Draft {
   people = (people: People, ...met: Person[]) => this.set({ people }, met.length ? { known: { ...this.state.known, ...Object.fromEntries(met.map((p) => [p.id, p])) } } : {});
   async changeOrg(id: string) {
     const [org, found] = await Promise.all([api<Org>(`/orgs/${id}`), api<Page<Person>>(`/orgs/${id}/people?size=1`)]), { edit, org: old, priced } = this.state, only = found.total === 1 ? found.rows : [], c = edit.content;
-    const from = priced ?? old?.currency ?? null, prices = totals(c.lines).subtotal > 0;
+    const from = priced ?? old?.currency ?? null, prices = totals(c).subtotal > 0;
     this.set({ orgId: id, people: { to: only.map((p) => p.id), cc: [], bcc: [] }, content: { ...c, terms: !old || c.terms === old.terms ? org.terms : c.terms } }, { org, known: Object.fromEntries(only.map((p) => [p.id, p])), priced: prices && from && from !== org.currency ? from : null });
   }
   /** The prices were looked at and are right in the organization's currency. */

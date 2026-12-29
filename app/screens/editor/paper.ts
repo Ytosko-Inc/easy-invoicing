@@ -14,7 +14,7 @@ export function nextDays(d: Draft, s: Schedule, n = 4): Day[] {
   const next = dayOf(v.nextAt, s.zone); return comingUp(s, n, { last: v.lastRun, runs: v.runs, now: Math.max(Date.now(), Date.parse(at(next, s.time, s.zone)) - 1) });
 }
 export const currencyOf = (d: Draft, s: State): Currency => (d.kind === 'fix' ? d.v.currency : s.org?.currency ?? d.v.currency);
-export const totalOf = (s: State) => totals(written(s.edit.content.lines), s.edit.content.discount, s.edit.content.tax).total;
+export const totalOf = (s: State) => totals({ ...s.edit.content, lines: written(s.edit.content.lines) }).total;
 /** The invoice as the client will get it, for the preview and the emails. */
 export function paperOf(d: Draft, s: State, settings: Settings, methods: Method[] | undefined): PaperData {
   const { v } = d, { edit } = s, o = s.org, content = { ...edit.content, lines: written(edit.content.lines) }, first: Person | undefined = s.known[edit.people.to[0] ?? ''];
@@ -22,7 +22,7 @@ export function paperOf(d: Draft, s: State, settings: Settings, methods: Method[
   if (d.kind === 'fix') {
     const p = v.paper, issued = content.issueDate ?? v.issued ?? p.issued, due = v.due && issued === p.issued && content.terms === v.content.terms ? v.due : addDays(issued, content.terms);
     // Correcting takes the details of today, so the preview shows them too.
-    return { ...p, from: settings.business, lines: content.lines, discount: content.discount, tax: content.tax, po: content.po, note: content.note, style: content.style, terms: content.terms, issued, due, method, to: { ...(o ? { name: o.name, companyNo: o.companyNo, address: o.address, logo: o.logo } : p.to), person: first?.name ?? p.to.person, email: first?.email ?? p.to.email, phone: first?.phone ?? p.to.phone } };
+    return { ...p, from: settings.business, lines: content.lines, discount: content.discount, tax: content.tax, roundUp: content.roundUp, po: content.po, note: content.note, style: content.style, terms: content.terms, issued, due, method, to: { ...(o ? { name: o.name, companyNo: o.companyNo, address: o.address, logo: o.logo } : p.to), person: first?.name ?? p.to.person, email: first?.email ?? p.to.email, phone: first?.phone ?? p.to.phone } };
   }
   const day = edit.schedule && (edit.mode === 'later' ? edit.schedule.date : edit.mode === 'rec' ? nextDays(d, edit.schedule, 1)[0] : null), issued = content.issueDate ?? day ?? settings.today;
   // The count starts again every year, so an invoice that goes out next year shows that year's first number.
@@ -31,7 +31,7 @@ export function paperOf(d: Draft, s: State, settings: Settings, methods: Method[
 }
 /** The invoice as it is when this email goes out. A part payment shows half of the total as an example. */
 export function paperFor(kind: MailKind, p: PaperData, today: Day): PaperData {
-  const total = totals(p.lines, p.discount, p.tax).total;
+  const total = totals(p).total;
   return kind === 'paid' ? { ...p, status: 'paid', received: total, paidOn: p.paidOn ?? today } : kind === 'part' ? { ...p, status: 'part', received: Math.round(total / 2) } : kind === 'cancelled' ? { ...p, status: 'cancelled', cancelledOn: today } : p;
 }
 

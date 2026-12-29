@@ -31,3 +31,7 @@ test('from and billed to: the person, the organization, the address, then how to
 });
 test('text from a client is never read as HTML', () => { const { root } = draw({ note: '<img src=x onerror=alert(1)>', lines: [{ name: '<script>x</script>', details: [], qty: 1, price: 1 }] }); expect(root.querySelector('.note img, td script')).toBeNull(); });
 test('the view keeps the same invoice when it is drawn again', () => { const r = render(<InvoiceView paper={paper()} />), host = r.container.querySelector('[role=document]'); r.rerender(<InvoiceView paper={paper({ number: 'INVEXS2026009' })} />); expect(r.container.querySelector('[role=document]')).toBe(host); expect(host!.shadowRoot!.querySelector('.r .n')!.textContent).toBe('INVEXS2026009'); });
+test('amounts that are rounded up say so, and only when it changed something', () => {
+  const line = { name: 'SSL', details: [], qty: 1, price: 650 }, { root, text } = draw({ lines: [line, line], roundUp: true }); expect([...root.querySelectorAll('td:last-child')].map((x) => x.textContent)).toEqual(['£7.00', '£7.00']); expect(text).toContain('£6.50'); expect(text).toContain('Total due£14.00'); expect(text).toContain('Each amount is rounded up to a whole number.');
+  expect(draw({ lines: [{ ...line, price: 700 }], roundUp: true }).text).not.toContain('rounded up'); expect(draw({ lines: [line] }).text).toContain('Total due£6.50');
+});

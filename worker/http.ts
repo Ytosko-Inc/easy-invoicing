@@ -7,7 +7,7 @@ export type Ctx = Context<App>;
 export const routes = () => new Hono<App>();
 
 /** Throw this for anything the owner should read. */
-export class Oops extends Error { constructor(message: string, readonly status: 400 | 404 | 409 | 422 | 502 = 400) { super(message); } }
+export class Oops extends Error { constructor(message: string, readonly status: 400 | 404 | 409 | 422 | 502 | 503 = 400) { super(message); } }
 export const need = <T>(x: T | null | undefined, what = 'This'): T => { if (x === null || x === undefined) throw new Oops(`${what} was not found`, 404); return x; };
 export async function body<T = Record<string, unknown>>(c: Ctx): Promise<T> { try { const b = await c.req.json(); if (b && typeof b === 'object') return b as T; } catch { /* below */ } throw new Oops('The request was not understood'); }
 

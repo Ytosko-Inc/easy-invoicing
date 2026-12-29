@@ -26,6 +26,8 @@ export type Discount = { kind: 'percent' | 'amount'; value: number };
 export type Tax = { name: string; percent: number };
 export type Content = {
   lines: Line[]; discount: Discount | null; tax: Tax | null;
+  /** Every amount goes up to a whole number before it is added: 6.50 counts as 7. */
+  roundUp?: boolean;
   style: 'line' | 'band'; methodId: string | null; po: string; note: string;
   terms: number; issueDate: Day | null;
   sender: { name: string; local: string };
@@ -93,7 +95,7 @@ export type PaperData = {
   issued: Day; due: Day | null; terms: number | null; po: string; note: string; paidFirst: boolean;
   paidOn: Day | null; cancelledOn: Day | null; refundedOn: Day | null;
   from: Business; to: { name: string; companyNo: string; person: string; email: string; phone: string; address: Address; logo: string | null };
-  method: Method | null; lines: Line[]; discount: Discount | null; tax: Tax | null; received: number;
+  method: Method | null; lines: Line[]; discount: Discount | null; tax: Tax | null; roundUp?: boolean; received: number;
   /** The client's private page. */ link: string;
 };
 

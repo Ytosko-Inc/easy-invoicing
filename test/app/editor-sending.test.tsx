@@ -64,3 +64,8 @@ test('prices in another currency than the organization has now stop the sending 
   it.v = base({ currency: 'GBP' }); show(`/invoices/${it.v.id}/edit/items`); await price(); expect(main('Send now').disabled).toBe(true); expect(main('Send now').title).toBe('Check the prices');
   await userEvent.click(screen.getByRole('button', { name: 'They are right' })); await waitFor(() => expect(main('Send now').disabled).toBe(false)); expect(it.puts).toEqual([{ currency: 'USD', updatedAt: '2026-12-29T10:00:00.000Z' }]);
 });
+test('every amount can be rounded up, and back', async () => {
+  it.v = base({ content: { ...base().content, lines: [line({ price: 650 }), line({ name: 'Second', price: 500 })] } }); show(`/invoices/${it.v.id}/edit/items`); await price().catch(() => {}); const box = await screen.findByLabelText<HTMLInputElement>('Round each amount up, so $6.50 counts as $7'), total = () => document.querySelector('.sumx .t b')!.textContent;
+  expect([box.checked, total()]).toEqual([false, '$11.50']); await userEvent.click(box); expect([box.checked, total(), document.querySelector('.it .amt')!.textContent]).toEqual([true, '$12.00', '$7.00']);
+  await waitFor(() => expect(it.puts.at(-1)).toMatchObject({ content: { roundUp: true } }), { timeout: 3000 }); await userEvent.click(box); expect(total()).toBe('$11.50'); await waitFor(() => expect((it.puts.at(-1) as { content: object }).content).not.toHaveProperty('roundUp'), { timeout: 3000 });
+});

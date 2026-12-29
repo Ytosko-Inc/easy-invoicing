@@ -80,7 +80,7 @@ const table: [string, string][] = [
 r.get('/api/invoices.csv', async (c) => {
   const { db, params, where } = await filters(c);
   const { csv } = (await one<{ csv: string | null }>(db, `select string_agg(${table.map((x) => x[1]).join(` || ',' || `)}, E'\\r\\n' order by i.issued_on, i.number) as csv from invoice.invoices i
-    cross join lateral (select coalesce(sum(round((l->>'qty')::numeric * (l->>'price')::numeric)), 0) as subtotal from jsonb_array_elements(i.content->'lines') l) s
+    cross join lateral (select coalesce(sum(case when i.content->'roundUp' = 'true' then ceil(round(n) / 100) * 100 else round(n) end), 0) as subtotal from (select (l->>'qty')::numeric * (l->>'price')::numeric as n from jsonb_array_elements(i.content->'lines') l) x) s
     cross join lateral (select case i.content->'discount'->>'kind' when 'percent' then least(s.subtotal, round(s.subtotal * (i.content->'discount'->>'value')::numeric / 100)) when 'amount' then least(s.subtotal, (i.content->'discount'->>'value')::numeric) else 0 end as discount) d
     where i.number is not null and ${where}`, params))!;
   // The first letter tells Excel that this is UTF-8.

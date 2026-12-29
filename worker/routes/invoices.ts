@@ -56,7 +56,7 @@ r.post('/api/invoices', async (c) => {
   }
   const id = await db.tx(async (t) => {
     const v = (await one<{ id: string }>(t, 'insert into invoice.invoices (code, org_id, people, content, texts, first_texts, currency, total, search) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id',
-      [newCode(), org?.id ?? null, people, content, texts, s.texts, from && from.total > 0 ? from.currency : org?.currency ?? 'USD', totals(content.lines, content.discount, content.tax).total, searchOf(null, org?.name ?? '', content)]))!.id;
+      [newCode(), org?.id ?? null, people, content, texts, s.texts, from && from.total > 0 ? from.currency : org?.currency ?? 'USD', totals(content).total, searchOf(null, org?.name ?? '', content)]))!.id;
     await addEvent(t, v, from ? `Copied from ${from.number ?? 'another draft'}` : 'Created'); return v;
   });
   return c.json(await loadToEdit(db, c.env, id, s), 201);
@@ -81,7 +81,7 @@ async function save(c: Ctx) {
     if (!modes.includes(mode)) throw new Oops('Choose when it goes out'); if (waiting && mode !== 'later' && mode !== 'rec') throw new Oops('Choose a day for this invoice, or send it now');
     if (v.status === 'recurring' && mode !== 'rec') throw new Oops('This invoice repeats. Stop recurring first, then change how it goes out.');
     if (paidOn !== null && (!isDay(paidOn) || paidOn > s.today)) throw new Oops('The date paid can not be in the future'); if (paidOn && mode === 'rec') throw new Oops('A recurring invoice can not be paid already');
-    const total = totals(content.lines, content.discount, content.tax).total, currency = org && (b.currency === org.currency || !total) ? org.currency : v.currency;
+    const total = totals(content).total, currency = org && (b.currency === org.currency || !total) ? org.currency : v.currency;
     // The day stays when only the words changed, also after "Skip the next one".
     let status = v.status, next = v.next_at; const last = waiting ? await lastRun(t, v.id) : null;
     if (waiting && (b.schedule !== undefined || b.mode !== undefined)) { status = mode === 'rec' ? 'recurring' : 'scheduled'; const day = schedule && nextSend(schedule, { last, runs: v.runs }); next = day ? at(day, schedule!.time, schedule!.zone) : null; }

@@ -11,10 +11,15 @@ test('money', () => {
   expect([isCurrency('BDT'), isCurrency('constructor')]).toEqual([true, false]);
 });
 test('totals: lines round first, discount before tax, never below zero', () => {
-  expect(totals([{ qty: 2.5, price: 10000 }], { kind: 'percent', value: 10 }, { name: 'VAT', percent: 15 })).toEqual({ subtotal: 25000, discount: 2500, tax: 3375, total: 25875 });
-  expect(totals([{ qty: 3, price: 333 }, { qty: 0.333, price: 100 }]).total).toBe(1032);
-  expect(totals([{ qty: 1, price: 500 }], { kind: 'amount', value: 900 }).total).toBe(0);
-  expect(totals([{ qty: 1.1, price: 115 }]).total).toBe(127);
+  expect(totals({ lines: [{ qty: 2.5, price: 10000 }], discount: { kind: 'percent', value: 10 }, tax: { name: 'VAT', percent: 15 } })).toEqual({ subtotal: 25000, discount: 2500, tax: 3375, total: 25875 });
+  expect(totals({ lines: [{ qty: 3, price: 333 }, { qty: 0.333, price: 100 }] }).total).toBe(1032);
+  expect(totals({ lines: [{ qty: 1, price: 500 }], discount: { kind: 'amount', value: 900 } }).total).toBe(0);
+  expect(totals({ lines: [{ qty: 1.1, price: 115 }] }).total).toBe(127);
+});
+test('totals with every amount rounded up: a whole amount stays, and the discount and tax are exact', () => {
+  const up = (...lines: [number, number][]) => totals({ lines: lines.map(([qty, price]) => ({ qty, price })), roundUp: true }).total;
+  expect([up([1, 650]), up([1, 700]), up([2, 650]), up([1, 1]), up([1, 0]), up([1, 45000], [1, 650], [1, 650], [1, 500])]).toEqual([700, 700, 1300, 100, 0, 46900]);
+  expect(totals({ lines: [{ qty: 1, price: 650 }], roundUp: true, discount: { kind: 'percent', value: 10 }, tax: { name: 'VAT', percent: 15 } })).toEqual({ subtotal: 700, discount: 70, tax: 95, total: 725 });
 });
 test('day 31 uses the last day of short months and comes back', () => {
   expect(upcoming({ date: '2026-12-31', time: '10:00', zone: 'UTC', rule: { kind: 'month', day: 31 }, stop: { kind: 'never' } }, 4)).toEqual(['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31']);

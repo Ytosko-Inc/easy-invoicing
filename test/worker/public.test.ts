@@ -67,3 +67,6 @@ test('only our own signed link opens the print page, for one invoice and 5 minut
   const v = await add(), k = await signPrint(env, v.code); expect((await get(`/api/public/i/${v.code}?k=${k}`)).status).toBe(200); expect(await events(v.id)).toEqual([]);
   expect((await get(`/api/public/i/${v.code}?k=x.y`)).status).toBe(404); expect(await mayPrint(env, 'other', k)).toBe(false); expect(await mayPrint(env, v.code, await signPrint(env, v.code, Date.now() - 1))).toBe(false);
 });
+test('a client sees amounts rounded up when the invoice does that', async () => {
+  const v = await add({ content: { ...emptyContent(), lines: [{ name: 'SSL', details: [], qty: 1, price: 650 }], roundUp: true } }); expect(await (await get(`/api/public/i/${v.code}`)).json()).toMatchObject({ roundUp: true, lines: [{ price: 650 }] });
+});

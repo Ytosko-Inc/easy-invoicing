@@ -60,7 +60,7 @@ test('history: 7 on a page, newest first, and when the last reminder went out', 
 
 test('CSV: one row for each sent invoice, right money, and nothing a spreadsheet would run', async () => {
   const evil = await addOrg(db, { name: ' =HYPERLINK("http://x","Pay")', unit: 'EVL' }), bangla = await addOrg(db, { name: 'রহিম ট্রেডার্স, ঢাকা', unit: 'BNG' });
-  const content = { lines: [...line('A', 3333, 2.5), ...line('B', 199)], discount: { kind: 'percent', value: 12.5 }, tax: { name: 'VAT', percent: 15 } }, t = totals(content.lines, content.discount as never, content.tax);
+  const content = { lines: [...line('A', 3333, 2.5), ...line('B', 199)], discount: { kind: 'percent', value: 12.5 }, tax: { name: 'VAT', percent: 15 }, roundUp: true }, t = totals(content as never);
   await addInvoice(db, evil, { number: 'C1', content, total: t.total, status: 'part', received: 100 }); await addInvoice(db, bangla, { number: 'C2', issued_on: '2026-12-02', content: { discount: { kind: 'amount', value: 2500 } }, total: 7500 });
   const r = await app.request('/api/invoices.csv'), raw = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await r.arrayBuffer()), rows = raw.slice(1).trim().split('\r\n'); expect(raw[0]).toBe('\ufeff'); expect(r.headers.get('content-type')).toContain('text/csv');
   expect(rows[0]).toBe('Number,Issued,Due,Paid,Cancelled,Refunded,Organization,Status,Currency,Subtotal,Discount,Tax,Total,Received,Left'); expect(rows.slice(1).map((x) => x.split(',')[0])).toEqual(['"A1"', '"A2"', '"A3"', '"B1"', '"C1"', '"C2"']);

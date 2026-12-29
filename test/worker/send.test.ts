@@ -102,3 +102,7 @@ test('without a name in Your profile the business details give it; without an em
   await send(await w.add({ content: { sender: { name: '', local: 'billing' } } })); await run(); expect(w.sent[0]).toMatchObject({ Subject: 'Invoice INVEXS2027001 from Robin Sample', From: '"Robin Sample" <billing@mail.example.com>' });
   await part('business', { ...business, reply: '' }); await expect(send(await w.add())).rejects.toThrow('Add your email for replies'); await part('business', business); await part('profile', { name: 'Robin Sample' });
 });
+test('amounts rounded up: the total, the email and a copy made by a recurring invoice', async () => {
+  const content = { lines: [{ name: 'SSL', details: [], qty: 1, price: 650 }, { name: 'Balancer', details: [], qty: 1, price: 500 }], roundUp: true }, v = await send(await w.add({ content })); expect(v).toMatchObject({ total: 1200, left: 1200, content: { roundUp: true }, paper: { roundUp: true } }); await run(); expect(w.sent.at(-1)!.HtmlBody).toContain('\u00a312.00');
+  const fixed = await send(v.id, { correction: correction(v, { roundUp: undefined }) }); expect(fixed.total).toBe(1150); expect(fixed.content).not.toHaveProperty('roundUp');
+});

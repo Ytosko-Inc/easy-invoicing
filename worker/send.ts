@@ -66,7 +66,7 @@ async function prepare(t: Db, env: Env, v: InvoiceDb, s: Settings, x: { mode: Mo
     if (!s.business.reply) throw new Oops('Add your email for replies in Settings, Business', 422);
     if (!(await readSecret(env, t, 'server'))) throw new Oops('Add your Postmark server token in Settings, Sending', 422);
   }
-  return { org: org!, people, content, snapshot, due, last, total: totals(content.lines, content.discount, content.tax).total, kind: firstMail(paper) as MailKind };
+  return { org: org!, people, content, snapshot, due, last, total: totals(content).total, kind: firstMail(paper) as MailKind };
 }
 export const lastRun = async (db: Db, id: string) => (await one<{ day: Day | null }>(db, 'select max(plan_day) as day from invoice.invoices where plan_id = $1', [id]))!.day;
 

@@ -29,7 +29,7 @@ function firstName(person: string) {
  * `amount` is that one payment. A field that has no value here (no due date, for example) is left out, and `mailProblem` says so.
  */
 export function mailValues({ paper: p, kind, myName, amount, paidOn }: { paper: PaperData; kind: MailKind; myName: string; amount?: number; paidOn?: Day }): Values {
-  const total = totals(p.lines, p.discount, p.tax).total, day = paidOn ?? p.paidOn;
+  const total = totals(p).total, day = paidOn ?? p.paidOn;
   const all: Values = {
     person: firstName(p.to.person), organization: p.to.name, items: itemsText(p.lines), number: p.number, amount: money(total, p.currency), due_date: p.due ? long(p.due) : undefined, paid_date: day ? long(day) : undefined,
     amount_received: money(amount ?? p.received, p.currency), amount_left: money(Math.max(0, total - p.received), p.currency), month: monthName(p.issued), link: p.link, my_name: myName,

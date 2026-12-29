@@ -43,7 +43,7 @@ export function missing(v: { orgId: string | null; people: People; content: Cont
   if (!v.orgId) add('client', 'Choose an organization'); else if (email && !v.people.to.length) add('client', 'Add someone to To');
   if (lines.every(isBlank)) add('items', 'Add an item');
   else if (lines.some((l) => !l.name.trim())) add('items', 'An item has no name');
-  else if (totals(lines, v.content.discount, v.content.tax).total <= 0) add('items', 'The total is zero');
+  else if (totals({ ...v.content, lines }).total <= 0) add('items', 'The total is zero');
   const kind = firstMail(v.paper), wrong = email && mailProblem(v.texts[kind], mailValues({ paper: v.paper, kind, myName: v.myName }));
   if (wrong) add('mail', wrong);
   if (v.mode === 'later' || v.mode === 'rec') {

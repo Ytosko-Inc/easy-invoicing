@@ -13,7 +13,7 @@ export function buildPaper(x: {
     paidOn: x.paidOn ?? x.paidFirst ?? null, cancelledOn: x.cancelledOn ?? null, refundedOn: x.refundedOn ?? null,
     // Invoices from before 30 December 2026 were saved without a phone and a company number.
     from: x.business, to: { name: x.org.name, companyNo: x.org.companyNo ?? '', person: x.person?.name ?? '', email: x.person?.email ?? '', phone: x.person?.phone ?? '', address: x.org.address, logo: x.org.logo },
-    method: x.method, lines: c.lines, discount: c.discount, tax: c.tax, received: x.received ?? 0, link: x.link,
+    method: x.method, lines: c.lines, discount: c.discount, tax: c.tax, roundUp: c.roundUp, received: x.received ?? 0, link: x.link,
   };
 }
 /** A client sees Overdue only after the owner chose to show it. */

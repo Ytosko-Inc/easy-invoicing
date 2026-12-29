@@ -1,5 +1,5 @@
 import { long, nice } from '../../shared/dates';
-import { currencies, money, totals } from '../../shared/money';
+import { currencies, lineTotal, money, totals } from '../../shared/money';
 import { statusName } from '../../shared/status';
 import type { Address, PaperData } from '../../shared/types';
 
@@ -12,7 +12,7 @@ export const addressLines = (a: Address) => [[a.street, a.street2].filter(Boolea
 
 /** The words and numbers an invoice shows for its status. The paper and the client's page both use this. */
 export function facts(p: PaperData) {
-  const s = totals(p.lines, p.discount, p.tax), m = (n: number) => money(n, p.currency), st = p.status, paid = st === 'paid', closed = st === 'cancelled' || st === 'refunded';
+  const s = totals(p), m = (n: number) => money(n, p.currency), st = p.status, paid = st === 'paid', closed = st === 'cancelled' || st === 'refunded';
   const part = p.received > 0 && !paid && !closed, left = Math.max(0, s.total - p.received), by = st === 'overdue' ? 'was due on' : 'due by', method = p.method;
   const pay: [string, string][] = !method ? [] : method.type === 'bank' ? [['Account name', method.holder], ['Account number', method.number], ['Branch', method.branch], ['SWIFT', method.swift], ['Routing', method.routing]]
     : method.type === 'wallet' ? [['Number', method.number], ['Account type', method.kind], ['Name', method.holder]] : [['Pay in', currencies[method.currency ?? p.currency].name]];
@@ -28,7 +28,7 @@ export function facts(p: PaperData) {
     band: paid ? `${m(s.total)} received on ${long(p.paidOn)}` : st === 'refunded' ? `Refunded on ${long(p.refundedOn)}` : st === 'cancelled' ? 'Nothing to pay'
       : part ? `${m(p.received)} received, ${m(left)} ${p.due ? `${by} ${long(p.due)}` : 'left'}` : `${m(s.total)} ${p.due ? `${by} ${long(p.due)}` : 'due'}`,
     /** The rows above the big number, and the big number itself. */
-    sums, total: [paid ? 'Paid' : part ? 'Left to pay' : closed ? 'Total' : 'Total due', m(part ? left : s.total)] as [string, string],
+    sums, rounded: !!p.roundUp && p.lines.some((l) => lineTotal(l, true) !== lineTotal(l, false)), total: [paid ? 'Paid' : part ? 'Left to pay' : closed ? 'Total' : 'Total due', m(part ? left : s.total)] as [string, string],
     // Nobody should pay a cancelled or refunded invoice, so its bank details are gone.
     payTitle: paid || st === 'refunded' ? 'Paid with' : st === 'cancelled' ? 'Nothing to pay' : 'How to pay', payName: st === 'cancelled' ? '' : method?.name ?? '',
     pay: (paid ? [['Date', nice(p.paidOn)]] : closed ? [] : pay).filter((x) => x[1]) as [string, string][], open: !paid && !closed,

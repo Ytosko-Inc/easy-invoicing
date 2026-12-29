@@ -40,8 +40,8 @@ export async function checkContent(db: Db, x: unknown): Promise<Content> {
   if (!/^[a-z\d_+-]+(\.[a-z\d_+-]+)*$/.test(local)) throw new Oops('The part before @ can only have letters, numbers, dots and dashes');
   if (methodId !== null && !(typeof methodId === 'string' && isId(methodId) && (await db.q('select 1 from invoice.methods where id = $1', [methodId])).length)) throw new Oops('This payment method was not found');
   const note = typeof c.note === 'string' ? c.note.replace(/\r\n?/g, '\n').replace(/[\0-\x08\x0b-\x1f\x7f]/g, '').trim().slice(0, 2000) : '';
-  const out: Content = { lines: lines.map(line), discount: discount(c.discount), tax: tax(c.tax), style: c.style, methodId: methodId as string | null, po: str(c.po, 80), note, terms: c.terms, issueDate, sender: { name: str(sender.name, 80), local } };
-  if (totals(out.lines, out.discount, out.tax).subtotal > most.money) throw new Oops('The total is too big');
+  const out: Content = { lines: lines.map(line), discount: discount(c.discount), tax: tax(c.tax), ...(c.roundUp === true && { roundUp: true }), style: c.style, methodId: methodId as string | null, po: str(c.po, 80), note, terms: c.terms, issueDate, sender: { name: str(sender.name, 80), local } };
+  if (totals(out).subtotal > most.money) throw new Oops('The total is too big');
   return out;
 }
 /** Everyone must belong to the organization and be in only one of To, Cc and Bcc. */

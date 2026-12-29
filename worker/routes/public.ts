@@ -15,7 +15,7 @@ export function publicPaper(v: Pick<Invoice, 'paper' | 'overdueShown'>): PaperDa
     number: p.number, status: p.status, style: p.style, currency: p.currency, issued: p.issued, due: p.due, terms: p.terms, po: p.po, note: p.note, paidFirst: p.paidFirst, paidOn: p.paidOn, cancelledOn: p.cancelledOn, refundedOn: p.refundedOn,
     from: { ...address(f), business: f.business, name: f.name, reply: f.reply, phone: f.phone, tax: f.tax }, to: { name: p.to.name, companyNo: p.to.companyNo, person: p.to.person, email: p.to.email, phone: p.to.phone, address: address(p.to.address), logo: p.to.logo },
     method: m && { id: '', type: m.type, name: m.name, holder: m.holder, number: m.number, branch: m.branch, kind: m.kind, swift: m.swift, routing: m.routing, currency: m.currency },
-    lines: p.lines.map((l) => ({ name: l.name, details: l.details, qty: l.qty, price: l.price })), discount: p.discount && { kind: p.discount.kind, value: p.discount.value }, tax: p.tax && { name: p.tax.name, percent: p.tax.percent }, received: p.received, link: p.link,
+    lines: p.lines.map((l) => ({ name: l.name, details: l.details, qty: l.qty, price: l.price })), discount: p.discount && { kind: p.discount.kind, value: p.discount.value }, tax: p.tax && { name: p.tax.name, percent: p.tax.percent }, roundUp: p.roundUp, received: p.received, link: p.link,
   };
 }
 

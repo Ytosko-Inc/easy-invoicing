@@ -14,10 +14,10 @@ const colors = { unpaid: '#E00000', overdue: '#8B0000', part: '#B45309', paid: '
 
 /** Everything both copies (HTML and plain text) say around the message. */
 function facts({ kind, paper: p, values: v }: MailData) {
-  const t = totals(p.lines, p.discount, p.tax), left = Math.max(0, t.total - p.received), paid = kind === 'pre' || kind === 'paid', cancelled = kind === 'cancelled';
+  const t = totals(p), left = Math.max(0, t.total - p.received), paid = kind === 'pre' || kind === 'paid', cancelled = kind === 'cancelled';
   const status: keyof typeof colors = paid ? 'paid' : cancelled ? 'cancelled' : kind === 'part' ? 'part' : p.status === 'overdue' || p.status === 'part' ? p.status : 'unpaid', open = !paid && !cancelled, some = open && p.received > 0;
   const side = paid ? v.paid_date ?? '' : cancelled ? 'Nothing to pay' : kind === 'part' ? `${money(left, p.currency)} left` : v.due_date ? `${status === 'overdue' ? 'Was due' : 'Due'} ${v.due_date}` : '';
-  const named = p.lines.filter((l) => l.name.trim()), rows: { name: string; qty?: number; amount?: number }[] = named.slice(0, named.length === 6 ? 6 : 5).map((l) => ({ name: l.name, qty: l.qty, amount: lineTotal(l) }));
+  const named = p.lines.filter((l) => l.name.trim()), rows: { name: string; qty?: number; amount?: number }[] = named.slice(0, named.length === 6 ? 6 : 5).map((l) => ({ name: l.name, qty: l.qty, amount: lineTotal(l, p.roundUp) }));
   if (named.length > 6) rows.push({ name: `and ${named.length - 5} more, all in the PDF` });
   if (t.discount) rows.push({ name: `Discount${p.discount?.kind === 'percent' ? ` ${p.discount.value}%` : ''}`, amount: -t.discount });
   if (p.tax) rows.push({ name: `${p.tax.name} ${p.tax.percent}%`, amount: t.tax });
