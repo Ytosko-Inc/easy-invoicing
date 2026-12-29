@@ -83,9 +83,10 @@ export function Hit({ text, q }: { text: string; q: string }) {
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="none"><b className="sg">{title}</b>{children && <p className="mut">{children}</p>}</div>;
 export const Loading = () => <div className="spin" role="status" aria-label="Loading" />;
 /** What to show while a page loads or when it can't. */
-export function Wait({ of: q, children }: { of: { isPending: boolean; error: Error | null; refetch: () => unknown }; children: ReactNode }) {
+export function Wait({ of: q, children }: { of: { isPending: boolean; error: Error | null; data?: unknown; refetch: () => unknown }; children: ReactNode }) {
   if (q.isPending) return <Loading />;
-  if (q.error) return <div className="none"><b className="sg">{q.error.message}</b><p><button type="button" className="btn" style={{ marginTop: 14 }} onClick={() => q.refetch()}>Try again</button></p></div>;
+  // A failed refresh in the background keeps the page, and what is being typed in it.
+  if (q.error && !q.data) return <div className="none"><b className="sg">{q.error.message}</b><p><button type="button" className="btn" style={{ marginTop: 14 }} onClick={() => q.refetch()}>Try again</button></p></div>;
   return children;
 }
 
