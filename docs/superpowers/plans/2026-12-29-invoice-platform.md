@@ -123,7 +123,7 @@ type SendResult = { ok: true; id: string } | { ok: false; kind: 'rejected'|'unkn
 ```ts
 type Snapshot = { number: string; url: string; from: {...}; org: {...}; person: string; lines: Line[]; totals: Totals; currency: string; issuedOn: string; dueOn: string; termsDays: number; po: string; note: string; payment: PaymentDetails; statusStyle: 'line'|'band'; discountLabel?: string; taxLabel?: string }
 type Shown = { state: 'unpaid'|'overdue'|'paid'|'cancelled'; on?: string; receivedMinor?: number }
-shownStatus(inv: { status: string; dueOn: string; paidOn?: string; cancelledOn?: string }, today: string): Shown
+shownStatus(inv: { status: string; dueOn: string; paidOn?: string; cancelledOn?: string; remindedOn?: string }, today: string, viewer: 'owner'|'client'): Shown
 paginate(rows: number[], h: { first: number; other: number; ending: number }): number[][]   // row indexes per page
 <InvoicePaper snapshot shown />
 ```
@@ -133,8 +133,10 @@ expect(paginate(Array(3).fill(73), {first:560,other:900,ending:330})).toEqual([[
 expect(paginate(Array(4).fill(73), {first:560,other:900,ending:330})).toEqual([[0,1,2,3],[]])    // ending moves whole to page 2
 expect(paginate(Array(22).fill(73), {first:560,other:900,ending:330}).map(p=>p.length)).toEqual([7,12,3])
 expect(paginate([1200], {first:560,other:900,ending:330}).flat()).toEqual([0])                   // oversized row still placed once
-expect(shownStatus({status:'sent',dueOn:'2027-01-12'},'2027-01-12').state).toBe('unpaid')
-expect(shownStatus({status:'sent',dueOn:'2027-01-12'},'2027-01-13').state).toBe('overdue')
+expect(shownStatus({status:'sent',dueOn:'2027-01-12'},'2027-01-12','owner').state).toBe('unpaid')
+expect(shownStatus({status:'sent',dueOn:'2027-01-12'},'2027-01-13','owner').state).toBe('overdue')
+expect(shownStatus({status:'sent',dueOn:'2027-01-12'},'2027-01-13','client').state).toBe('unpaid')          // forgot to mark paid
+expect(shownStatus({status:'sent',dueOn:'2027-01-12',remindedOn:'2027-01-14'},'2027-01-15','client').state).toBe('overdue')
 ```
 - [ ] Failing component tests: logos, number and addresses appear once, on page 1; style `band` has the band on every page, style `line` only on page 1; empty PO, tax ID, note and routing number are not shown; with several pages page 1 shows Total due in Details; no logo writes the organization's name.
 - [ ] Implement: measure rows in the browser, then `paginate`; A4 page 794 x 1123 px with `break-after: page`; item text wraps with `overflow-wrap: anywhere`; the money columns grow with the longest amount. Below 700 px the client page uses a single-column version.
@@ -166,7 +168,7 @@ snapshot and stored PDF.
   - changing the organization afterwards leaves `snapshot` unchanged (Review Focus 2);
   - numbers run `INV-2027-001`, `-002`, and restart next year; the configured starting number is respected;
   - a PDF error sends no email and returns `retry`; `rejected` retries at 5, 20 and 60 minutes, then `failed` and emails the owner; `unknown` becomes `check_needed` and is never retried.
-- [ ] Failing tests: editing a sent invoice gives 409; cancel, duplicate, resend to a corrected address, mark paid (date, received amount, that day's rates saved) and mark unpaid work; paid and cancelled make a new PDF; marking paid can email a receipt and cancelling can email a notice, both off by default; "Send me a test" uses no number and goes only to the owner.
+- [ ] Failing tests: editing a sent invoice gives 409; cancel, duplicate, resend to a corrected address, mark paid (date, received amount, that day's rates saved) and mark unpaid work; paid and cancelled make a new PDF; marking paid emails the Paid invoice unless unticked, once per payment; cancelling emails a notice only if ticked; a reminder goes out only from its button, is refused for paid and cancelled invoices, and records its time; "Send me a test" uses no number and goes only to the owner.
 - [ ] Failing tests: `/i/<code>` data has only that invoice, `X-Robots-Tag: noindex`, and 404 for drafts and wrong codes; codes are 22+ random characters; the print link is signed and expires after 5 minutes; a webhook without the right secret gives 401, a repeated webhook adds one event, and a bounce shows on the invoice.
 - [ ] Implement. Body text is escaped before it becomes HTML. Tests pass. Commit `feat: send invoices with PDF`.
 
@@ -182,7 +184,7 @@ snapshot and stored PDF.
 **Files:** Create `worker/cron.ts`, `worker/routes/plans.ts`; Modify `worker/index.ts`; Test `test/worker/cron.test.ts`
 
 **Interfaces (produces):** `runDue(deps, limit = 4): Promise<void>`; plan send key `plan:<planId>:<date>`, one-time key `invoice:<invoiceId>`.
-- [ ] Failing tests with a fixed clock: a one-time invoice goes out once at its time, not before; a day-31 plan makes invoices on 31 Jan, 28 Feb, 31 Mar, each with its own number and code; running the same minute twice sends once; `end_on` and `max_count` stop the plan; after a 3-month outage only the latest is sent and two are `missed`; pausing sends nothing; a `claimed` row older than 15 minutes becomes `check_needed`; at most 4 sends per run, 11 s apart.
+- [ ] Failing tests with a fixed clock: a one-time invoice goes out once at its time, not before; a day-31 plan makes invoices on 31 Jan, 28 Feb, 31 Mar, each with its own number and code; running the same minute twice sends once; `end_on` and `max_count` stop the plan; after a 3-month outage only the latest is sent and two are `missed`; pausing sends nothing; an unpaid invoice 60 days past due causes no email at all; a `claimed` row older than 15 minutes becomes `check_needed`; at most 4 sends per run, 11 s apart.
 - [ ] Implement; Recurring tab lists plans with next date, pause, edit and stop. Missed, failed and check-needed sends show on Overview with "Send now" and "Skip".
 - [ ] Tests pass. Commit `feat: scheduled and recurring invoices`.
 

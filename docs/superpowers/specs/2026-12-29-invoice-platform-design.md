@@ -121,8 +121,14 @@ methods (mobile wallets and bank accounts); time zone and default send time; inv
   Style 1 "Payment line": the line under the logos runs from Sent to Due and fills when paid. Style 2 "Top band": a
   full-width strip with status, amount and date, on every page, 24 px above the logos. Colours: Unpaid true red #E00000, Overdue dark red #8B0000, Paid green
   #047857, Cancelled grey #475569. It follows the current status on the online page and in PDFs downloaded later. The PDF
-  attached to the first email says Unpaid and cannot change. Marking paid makes a new PDF and offers to email it as a
-  receipt (off by default).
+  attached to the first email says Unpaid and cannot change. Marking paid makes a new PDF with the Paid status.
+- **Emails to clients (owner's decision):** only two are ever sent without a click on that invoice's own send button: the
+  invoice itself, and the same invoice marked Paid when the owner marks it paid (a ticked box in "Mark paid" that can be
+  unticked). No automatic reminders, ever. "Send reminder" is a button on an unpaid invoice: it shows the text first, has
+  its own editable template, shows when the last one was sent, and is not available once paid or cancelled.
+- **Overdue is private until the owner says so:** the owner sees Overdue from the day after the due date. The client's
+  online copy and PDF keep saying Unpaid with the due date, and change to Overdue only after the owner sends a reminder
+  past the due date. So a payment the owner forgot to mark never shows the client a red Overdue.
 - **Long invoices:** logos, invoice number and addresses are on page 1 only (owner's decision). Later pages start with the
   top band (style 2) or straight with the items (style 1). Table headings repeat, an item never splits across pages, and totals stay together with How to pay on the last page. Every
   page shows "Page X of Y". With more than one page, the total also appears in Details on page 1.
