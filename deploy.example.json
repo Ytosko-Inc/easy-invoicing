@@ -1,0 +1,10 @@
+{
+  "name": "easy-invoicing",
+  "supabaseUrl": "https://your-project.supabase.co",
+  "supabaseKey": "your Supabase publishable key",
+  "ownerEmail": "you@example.com",
+  "ownerId": "your Supabase user id",
+  "appUrl": "https://invoices.example.com",
+  "hyperdriveId": "from: npx cf hyperdrive create",
+  "bucket": "easy-invoicing"
+}

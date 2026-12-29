@@ -10,3 +10,12 @@ dist/
 .impeccable/
 *.log
 .DS_Store
+docs/index.html
+
+.dev.vars*
+!.dev.vars.example
+.cloudflare/
+deploy.json
+docs/mockup.html
+docs/logos/
+*.local
