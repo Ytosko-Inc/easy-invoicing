@@ -21,7 +21,7 @@ export function statusNote(v: Pick<InvoiceRow, 'status' | 'bounced' | 'paused' |
   }
 }
 /** What can be done with an invoice. The API checks the same rules. */
-export type Action = 'edit' | 'paid' | 'now' | 'pause' | 'skip' | 'remind' | 'overdue' | 'fix' | 'again' | 'pdf' | 'client' | 'duplicate' | 'undo' | 'refund' | 'cancel' | 'stop' | 'delete';
+export type Action = 'edit' | 'paid' | 'now' | 'pause' | 'early' | 'skip' | 'remind' | 'overdue' | 'fix' | 'again' | 'pdf' | 'client' | 'duplicate' | 'undo' | 'refund' | 'cancel' | 'stop' | 'delete';
 export function can(v: Pick<InvoiceRow, 'status' | 'received' | 'noEmail' | 'number' | 'paused'> & { bounced?: string | null }, a: Action): boolean {
   const open = v.status === 'unpaid' || v.status === 'part' || v.status === 'overdue', money = v.received > 0, waiting = v.status === 'scheduled' || v.status === 'recurring';
   switch (a) {
@@ -37,7 +37,7 @@ export function can(v: Pick<InvoiceRow, 'status' | 'received' | 'noEmail' | 'num
     case 'now': return v.status === 'scheduled';
     case 'stop': return waiting;
     case 'pause': return v.status === 'recurring';
-    case 'skip': return v.status === 'recurring' && !v.paused;
+    case 'early': case 'skip': return v.status === 'recurring' && !v.paused;
     case 'delete': return v.status === 'draft';
   }
 }

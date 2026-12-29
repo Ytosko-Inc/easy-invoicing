@@ -1,12 +1,13 @@
 import { nameOf } from '../../shared/defaults';
 import { mailStop, payment, standing } from '../../shared/act';
-import { addDays, at, dayAfter, dayOf, isDay, nice, short } from '../../shared/dates';
+import { addDays, at, dayAfter, dayOf, isDay, nice, short, todayIn } from '../../shared/dates';
 import { clean } from '../../shared/mail/clean';
 import { mailProblem, mailValues } from '../../shared/mail/values';
 import { money } from '../../shared/money';
 import { forClient } from '../../shared/paper';
 import { can, statusName } from '../../shared/status';
 import type { Day, Mail, MailKind, Settings } from '../../shared/types';
+import { repeat } from '../cron';
 import { one, type Db } from '../db';
 import type { Env } from '../env';
 import { Oops, body, isEmail, isId, need, routes, str } from '../http';
@@ -19,14 +20,14 @@ const r = routes();
 export default r;
 
 /**
- * What the browser sends. `id` is made for each click, so the same click twice changes nothing twice. `received` is the amount
+ * What the browser sends. `id` is made for each click, so the same click twice changes nothing twice. `day` is the next day of a recurring invoice: it goes out early, or with `extra` one more goes out today. `received` is the amount
  * the page showed; when it is another by now, a second tab was faster. `mail` is the text, 'own' for each invoice's own text, or null for no email.
  */
 type Ask = {
-  id: string | null; received?: number; mail: Mail | 'own' | null; date: Day; amount?: number; methodId: string | null; full: boolean; email: string; on?: boolean;
+  id: string | null; received?: number; mail: Mail | 'own' | null; date: Day; amount?: number; methodId: string | null; full: boolean; email: string; on?: boolean; day?: Day; extra: boolean;
 };
-type Result = { text: string; mail?: { kind: MailKind; key: string; amount?: number } };
-type Run = (t: Db, v: InvoiceDb, x: Ask, s: Settings) => Promise<Result>;
+type Result = { text: string; sent?: true; mail?: { kind: MailKind; key: string; amount?: number } };
+type Run = (t: Db, v: InvoiceDb, x: Ask, s: Settings, env: Env) => Promise<Result>;
 
 const top = 1e13, minute = () => Math.floor(Date.now() / 6e4);
 /** Changes the invoice. `seen` means the client can see the change, so the PDF is made again. */
@@ -75,7 +76,7 @@ async function correct(t: Db, v: InvoiceDb, email: string) {
   return email;
 }
 
-const actions: Record<'paid' | 'undo' | 'refund' | 'remind' | 'again' | 'overdue' | 'cancel' | 'stop' | 'pause' | 'skip', Run> = {
+const actions: Record<'paid' | 'undo' | 'refund' | 'remind' | 'again' | 'overdue' | 'cancel' | 'stop' | 'pause' | 'early' | 'skip', Run> = {
   async paid(t, v, x, s) {
     const left = Math.max(0, v.total - v.received), amount = x.amount ?? left, { paid, fee } = payment(left, amount, x.full), m = (n: number) => money(n, v.currency);
     const p = amount ? await pay(t, v, x, amount, fee) : null;
@@ -125,6 +126,14 @@ const actions: Record<'paid' | 'undo' | 'refund' | 'remind' | 'again' | 'overdue
     const next = nextTime(v, nextDay(v)!); if (!next) throw new Oops('Its last day has passed. Edit it to choose a new one.');
     await set(t, v.id, { paused: false, next_at: next }, false); return { text: `Started again, next one ${nice(nextDay(v, next))}` };
   },
+  async early(t, v, x, s, env) {
+    if (!v.next_at || !v.schedule?.rule) throw new Oops('This recurring invoice is finished. Nothing more goes out.');
+    // Its time may have come while the question was open. Then this must not send the one after it.
+    if (nextDay(v) !== x.day) throw new Oops(`The one for ${short(x.day!)} went out already or was changed. Look at it again.`);
+    if (x.extra && x.day! <= todayIn(v.schedule.zone)) throw new Oops('The next one goes out today. Send that one now.');
+    await repeat(t, env, v, v.schedule, s, x.extra); const { next_at: next } = (await one<{ next_at: string | null }>(t, 'select next_at from invoice.invoices where id = $1', [v.id]))!;
+    return { text: `${x.extra ? 'Sent one more' : `Sent early, in place of ${short(x.day!)}`}. ${next ? `The next one goes out ${nice(nextDay(v, next))}.` : 'It was the last one.'}`, sent: true };
+  },
   async skip(t, v) {
     if (!v.next_at || !v.schedule?.rule) throw new Oops('This recurring invoice is finished. Nothing more goes out.');
     const was = nextDay(v)!, next = nextTime(v, dayAfter(v.schedule.rule, was));
@@ -141,7 +150,7 @@ const act = (db: Db, env: Env, id: string, action: keyof typeof actions, x: Ask,
   if (action === 'cancel' && v.received > 0 && v.status === 'part') throw new Oops(`${v.number} has a payment on it. Undo it or record a refund first.`);
   if (!can({ status, received: v.received, noEmail: v.no_email, number: v.number, paused: v.paused, bounced: v.bounced }, action)) throw new Oops(`${v.number ?? 'This invoice'} is ${statusName[status].toLowerCase()}${v.paused ? ' and paused' : ''}, so this can't be done`);
   if (x.received !== undefined && x.received !== v.received) throw new Oops('This invoice was changed in another tab. Look at it again, then try once more.');
-  const { text, mail } = await actions[action](t, v, x, s);
+  const { text, mail, sent } = await actions[action](t, v, x, s, env);
   if (mail) {
     // The email is checked against the invoice as it is now, after the change.
     const now = (await loadInvoice(t, env, { id }, s))!, m = x.mail && x.mail !== 'own' ? x.mail : now.texts[mail.kind];
@@ -153,15 +162,16 @@ const act = (db: Db, env: Env, id: string, action: keyof typeof actions, x: Ask,
     if (!added) return false; // two tabs in the same minute: one reminder is enough
   }
   await addEvent(t, id, text, click);
-  return !!mail;
+  return !!mail || !!sent;
 });
 
 const isMail = (m: unknown): m is Mail => { const x = m as Mail | null; return !!x && typeof x === 'object' && typeof x.subject === 'string' && typeof x.body === 'string' && x.body.length <= 100_000; };
 /** Checks what was sent before anything is changed. */
 async function read(db: Db, b: Record<string, unknown>, action: Action, s: Settings): Promise<Ask> {
-  const { id, amount, date = s.today, mail, methodId, received } = b, email = str(b.email, 300);
+  const { id, amount, date = s.today, mail, methodId, received, day } = b, email = str(b.email, 300);
   if (id !== undefined && !(typeof id === 'string' && isId(id))) throw new Oops('The request was not understood');
-  if (!id && (action === 'paid' || action === 'undo' || action === 'refund' || action === 'skip')) throw new Oops('The request was not understood');
+  if (!id && (action === 'paid' || action === 'undo' || action === 'refund' || action === 'skip' || action === 'early')) throw new Oops('The request was not understood');
+  if (action === 'early' && !isDay(day)) throw new Oops('The request was not understood');
   if (!isDay(date) || date > s.today || date < '2000-01-01') throw new Oops('Choose a date that is not in the future');
   if (amount !== undefined && !(typeof amount === 'number' && Number.isInteger(amount) && amount > 0 && amount <= top)) throw new Oops('Write the amount as a number, more than 0');
   if (b.email !== undefined && !isEmail(email)) throw new Oops('This email address is not right');
@@ -169,7 +179,7 @@ async function read(db: Db, b: Record<string, unknown>, action: Action, s: Setti
   if (methodId) need(isId(String(methodId)) ? await loadMethod(db, String(methodId)) : null, 'This payment method');
   const show = isMail(mail) ? mail.show : null;
   return {
-    id: (id as string | undefined) ?? null, received: typeof received === 'number' ? received : undefined, date, amount: amount as number | undefined, methodId: methodId ? String(methodId) : null, full: b.full === true, email, on: typeof b.on === 'boolean' ? b.on : undefined,
+    id: (id as string | undefined) ?? null, received: typeof received === 'number' ? received : undefined, date, amount: amount as number | undefined, methodId: methodId ? String(methodId) : null, full: b.full === true, email, on: typeof b.on === 'boolean' ? b.on : undefined, day: isDay(day) ? day : undefined, extra: b.extra === true,
     mail: isMail(mail) ? { subject: str(mail.subject, 1000), body: clean(mail.body), show: { frame: show?.frame !== false, items: show?.items !== false, signature: show?.signature !== false } } : mail === 'own' || action === 'remind' || action === 'again' ? 'own' : null,
   };
 }
@@ -178,7 +188,7 @@ async function read(db: Db, b: Record<string, unknown>, action: Action, s: Setti
 r.post('/api/invoices/actions', async (c) => {
   const db = c.get('db'), b = await body(c), action = b.action as Action, ids = Array.isArray(b.ids) ? [...new Set(b.ids as unknown[])] : [];
   if (!(action === 'now' || Object.hasOwn(actions, action)) || !ids.length || ids.length > 50 || !ids.every((x): x is string => typeof x === 'string' && isId(x))) throw new Oops('The request was not understood');
-  if (ids.length > 1 && (b.amount !== undefined || b.email !== undefined)) throw new Oops('An amount or an address is for one invoice at a time');
+  if (ids.length > 1 && (b.amount !== undefined || b.email !== undefined || b.day !== undefined)) throw new Oops('An amount, an address or a day is for one invoice at a time');
   const s = await loadSettings(db), x = await read(db, b, action, s); let done = 0, waiting = false, why: string | undefined;
   for (const id of ids) {
     try {

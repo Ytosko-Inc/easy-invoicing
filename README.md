@@ -12,7 +12,7 @@
 ## What it does
 
 - **Invoices with your brand.** Your logo and the client's, a line or band that shows the status, bank details, and a QR code to the online invoice. PDF included.
-- **Now, on a date, or again and again.** Every month on a day, every few weeks or every few days. Pause, skip one, or stop after a number of times.
+- **Now, on a date, or again and again.** Every month on a day, every few weeks or every few days. Send one early or one more, pause, skip one, or stop after a number of times.
 - **HTML emails** for a new invoice, a reminder, a part payment, a full payment and a cancellation. Write them as text or HTML, or let Gemini write a first version (optional).
 - **Real payments.** Part payments, bank fees, refunds, undo, and "correct and send again" under the same number.
 - **Long lists.** Clients with thousands of saved items and people. Search in any word order, import from CSV.

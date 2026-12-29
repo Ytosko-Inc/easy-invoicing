@@ -41,21 +41,26 @@ const problem = (db: Db, id: string, now: string, why: string) => db.tx(async (t
 });
 
 const some = 40, listed = (days: Day[]) => days.slice(0, some).map(long).join(', ') + (days.length > some ? ` and ${days.length - some} more` : '');
-/** Makes and sends the invoice for its day, and sets the next day. After a long break only the newest missed one goes out. */
-async function repeat(t: Db, env: Env, v: InvoiceDb, w: Schedule, s: Settings) {
-  const rule = w.rule!, today = todayIn(w.zone), last = Date.parse(at(today, w.time, w.zone)) <= Date.now() ? today : addDays(today, -1), days = [dayOf(v.next_at!, w.zone)];
-  for (let d = dayAfter(rule, days[0]!); d <= last && !(w.stop.kind === 'date' && d > w.stop.date); d = dayAfter(rule, d)) days.push(d);
+/**
+ * Makes and sends the invoice for its day, and sets the next day. After a long break only the newest missed one goes out.
+ * When its day is still to come, the owner sends it early: it is dated today, and that day is done. With `extra` it
+ * is one more, for today, and the planned day stays.
+ */
+export async function repeat(t: Db, env: Env, v: InvoiceDb, w: Schedule, s: Settings, extra = false) {
+  const rule = w.rule!, today = todayIn(w.zone), last = Date.parse(at(today, w.time, w.zone)) <= Date.now() ? today : addDays(today, -1), days = [extra ? today : dayOf(v.next_at!, w.zone)];
+  for (let d = dayAfter(rule, days[0]!); !extra && d <= last && !(w.stop.kind === 'date' && d > w.stop.date); d = dayAfter(rule, d)) days.push(d);
   const day = days.pop()!, id = (await one<{ id: string }>(t, `insert into invoice.invoices (code, org_id, people, content, texts, currency, total, plan_id, plan_day, first_texts) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,(select first_texts from invoice.invoices where id = $8)) on conflict (plan_id, plan_day) do nothing returning id`,
     [newCode(), v.org_id, v.people, { ...v.content, issueDate: null }, v.texts, v.currency, v.total, v.id, day]))?.id;
+  if (extra && !id) throw new Oops('One went out for today already');
   let runs = v.runs;
   if (id) {
     runs++; await addEvent(t, id, 'Made by a recurring invoice');
     // One that goes out days late still gives the client the full time to pay.
-    const number = await issue(t, env, (await lockInvoice(t, id))!, s, { mode: 'now', day, due: addDays(daysBetween(day, today) > 1 ? today : day, v.content.terms) });
+    const number = await issue(t, env, (await lockInvoice(t, id))!, s, { mode: 'now', day: day > today ? today : day, due: addDays(day > today || daysBetween(day, today) > 1 ? today : day, v.content.terms) });
     await addEvent(t, v.id, `${number} is on its way, for ${long(day)}`);
   }
   if (days.length) await addEvent(t, v.id, `Missed while the app was not running: ${listed(days)}. Only the one for ${long(day)} went out.`, `missed:${v.id}:${day}`);
-  const next = nextSend(w, { last: day, runs });
+  const next = nextSend(w, { last: extra ? addDays(dayOf(v.next_at!, w.zone), -1) : day, runs });
   await t.q('update invoice.invoices set runs = $2, next_at = $3, problem = null, updated_at = now() where id = $1', [v.id, runs, next && at(next, w.time, w.zone)]);
   if (!next) await addEvent(t, v.id, w.stop.kind === 'count' ? `Finished: all ${w.stop.count} went out` : `Finished: the last day was ${short(day)}`);
 }

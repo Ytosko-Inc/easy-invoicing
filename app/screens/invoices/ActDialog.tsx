@@ -3,12 +3,13 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import { Link } from 'react-router';
 import { nameOf } from '../../../shared/defaults';
 import { mailStop, payment, standing } from '../../../shared/act';
-import { dayAfter, dayOf, isDay, moment, nice } from '../../../shared/dates';
+import { addDays, dayAfter, dayOf, isDay, moment, monthName, nice, todayIn } from '../../../shared/dates';
 import { mailProblem, mailValues, sameMail } from '../../../shared/mail/values';
 import { fromMinor, money, toMinor } from '../../../shared/money';
 import { forClient } from '../../../shared/paper';
+import { nextSend } from '../../../shared/ready';
 import type { Action } from '../../../shared/status';
-import type { Day, Invoice, InvoiceLite, Mail, MailKind, Method, PaperData, People, Person, Settings } from '../../../shared/types';
+import type { Day, Invoice, InvoiceLite, InvoiceToEdit, Mail, MailKind, Method, PaperData, People, Person, Settings } from '../../../shared/types';
 import { api, useGet, useSettings } from '../../api';
 import { HelpMeWrite } from '../../mail/HelpMeWrite';
 import { MailEditor } from '../../mail/MailEditor';
@@ -22,9 +23,9 @@ const Here = createContext<Ctx>(null!), useHere = () => useContext(Here);
 
 const titles: Partial<Record<Action, (name: string) => string>> = {
   paid: (n) => `Mark ${n} as paid`, undo: (n) => `Undo the last entry on ${n}?`, refund: (n) => `Record a refund on ${n}`, cancel: (n) => `Cancel ${n}?`, remind: (n) => `Remind about ${n}`, again: (n) => `Send ${n} by email again`,
-  now: () => 'Send it now?', skip: () => 'Skip the next one?', stop: () => 'Stop this invoice?', delete: () => 'Delete this draft?',
+  now: () => 'Send it now?', early: () => 'Send one now?', skip: () => 'Skip the next one?', stop: () => 'Stop this invoice?', delete: () => 'Delete this draft?',
 };
-const forms: Partial<Record<Action, () => ReactNode>> = { paid: Paid, undo: Undo, refund: Refund, cancel: Cancel, remind: Remind, again: Again, now: Now, skip: Skip, stop: Stop, delete: Delete };
+const forms: Partial<Record<Action, () => ReactNode>> = { paid: Paid, undo: Undo, refund: Refund, cancel: Cancel, remind: Remind, again: Again, now: Now, early: Early, skip: Skip, stop: Stop, delete: Delete };
 
 /** Asks for what is needed, then does it. `rows` are the invoices that can do this; `left` is how many of the chosen ones can't. */
 export function ActDialog({ action, rows, left, onClose, onDone }: { action: Action; rows: InvoiceLite[]; left: number; onClose: () => void; onDone: () => void }) {
@@ -130,6 +131,15 @@ function Again() {
 }
 function Now() {
   const { v, busy, go } = useHere(); return <><Recipients v={v} /><p className="tell">It goes out now{v.nextAt && `, not on ${nice(dayOf(v.nextAt, v.schedule!.zone))}`}.</p><Go busy={busy} onClick={() => go({}, (a) => `${a.invoice?.number ?? 'The invoice'} is on its way.`)}>Send now</Go></>;
+}
+/** Two answers, because "now" can mean the next one early, or one more before it. */
+function Early() {
+  const { v, s, busy, go } = useHere(), p = v.schedule, day = v.nextAt && p ? dayOf(v.nextAt, p.zone) : null; if (!day || !p?.rule) return <p>Nothing more goes out for this invoice.</p>;
+  const runs = (v as InvoiceToEdit).runs + 1, now = todayIn(p.zone), { subject, body } = v.texts.sent, after = (last: Day) => { const d = nextSend(p, { last, runs }); return d ? `The next one goes out on ${nice(d)}.` : 'It is the last one.'; };
+  const send = (extra: boolean) => go({ day, extra }, (a) => `The invoice is on its way. ${a.invoice?.nextAt ? `The next one goes out ${nice(dayOf(a.invoice.nextAt, p.zone))}.` : 'It was the last one.'}`);
+  return <><Recipients v={v} /><p className="tell">It goes out now, dated today.</p>
+    {day > now && <><Go busy={busy} off={mailStop(s)} onClick={() => send(true)}>Send one now, and keep {nice(day)}</Go><p className="mut tell">{after(addDays(day, -1))}</p></>}
+    <Go busy={busy} off={mailStop(s)} onClick={() => send(false)}>Send the one for {nice(day)} now</Go><p className="mut tell">Nothing goes out on {nice(day)}. {after(day)}{monthName(now) !== monthName(day) && `${subject}${body}`.includes('{{month}}') && ` Your email names the month: it will say ${monthName(now)}, not ${monthName(day)}.`}</p></>;
 }
 function Skip() {
   const { v, busy, go } = useHere(), p = v.schedule, day = v.nextAt && p ? dayOf(v.nextAt, p.zone) : null; if (!day || !p?.rule) return <p>Nothing more goes out for this invoice.</p>;

@@ -52,7 +52,7 @@ export function Question({ draft, s, settings, currency, onClose }: { draft: Dra
   return <Dialog title={`${label}?`} onClose={() => { if (!on.current && Date.now() - opened.current > 400) onClose(); }}><div className="ask">
     <div className="who" style={{ marginBottom: 16 }}><OrgLogo org={org} size={48} /><div>{org?.name}<small>{money(total, currency)}, {whenOf(draft, s)}</small></div></div>
     {none ? <p>No email goes out. You get the PDF and the link on the next page.</p> : (Object.keys(names) as (keyof People)[]).map((k) => { const p = edit.people[k].map((id) => s.known[id]); return p.length > 0 && <p key={k}><b>{names[k]}:</b> {p.slice(0, p.length > 8 ? 7 : 8).map((x) => (x ? `${x.name} (${x.email})` : 'Someone')).join(', ')}{p.length > 8 && ` and ${p.length - 7} more`}</p>; })}
-    {draft.v.status === 'recurring' && draft.kind === 'waiting' && <p className="need">It goes out this one time, and does not repeat any more. To send an extra one, duplicate it instead.</p>}
+    {draft.v.status === 'recurring' && draft.kind === 'waiting' && <p className="need">It goes out this one time, and does not repeat any more. To send one now and keep repeating, close this and choose Send one now in its menu in Invoices.</p>}
     {free > 0 && <p className="need">{free === 1 ? '1 item has' : `${free} items have`} a price of 0.</p>}
     {!edit.content.methodId && !edit.paidOn && <p className="need">There is no payment method, so your client won't see how to pay.</p>}
     {error && <p className="need" role="alert">{error}</p>}
