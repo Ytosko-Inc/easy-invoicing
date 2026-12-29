@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.astro/
+.env
+.env.*
+!.env.example
+.dev.vars
+*.token
+.impeccable/
+*.log
+.DS_Store
